@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>About - Secure File System</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family: "Segoe UI", sans-serif;
+}
+
+body{
+    background:#eef3fb;
+}
+
+/* Navbar */
+.navbar{
+    background:#2c6ed5;
+    color:white;
+    padding:15px 30px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.navbar h2{
+    font-size:20px;
+}
+
+.navbar a{
+    color:white;
+    text-decoration:none;
+    margin-left:20px;
+    font-size:14px;
+}
+
+/* Container */
+.container{
+    max-width:1000px;
+    margin:40px auto;
+    padding:20px;
+}
+
+/* Card */
+.card{
+    background:white;
+    padding:35px;
+    border-radius:12px;
+    box-shadow:0 5px 20px rgba(0,0,0,0.08);
+}
+
+/* Heading */
+h1{
+    text-align:center;
+    color:#2c6ed5;
+    margin-bottom:20px;
+}
+
+/* Paragraph */
+p{
+    color:#444;
+    line-height:1.7;
+    margin-bottom:15px;
+}
+
+/* Section */
+.section{
+    margin-top:25px;
+}
+
+/* Features */
+.features{
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px,1fr));
+    gap:15px;
+    margin-top:15px;
+}
+
+.feature-box{
+    background:#f5f8ff;
+    padding:15px;
+    border-radius:8px;
+    border-left:4px solid #2c6ed5;
+}
+
+.feature-box h3{
+    font-size:16px;
+    margin-bottom:8px;
+    color:#2c6ed5;
+}
+
+/* Footer */
+.footer{
+    text-align:center;
+    margin-top:30px;
+    color:#777;
+    font-size:13px;
+}
+</style>
+
+</head>
+<body>
+
+<!-- Navbar -->
+<div class="navbar">
+    <h2> secureF</h2>
+    <div>
+        <a href="/">Home</a>
+        <a href="/encrypt">Encrypt</a>
+        <a href="/decrypt">Decrypt</a>
+        <a href="/about">About</a>
+    </div>
+</div>
+
+<!-- Main Content -->
+<div class="container">
+    <div class="card">
+
+        <h1>About Our Project</h1>
+
+        <p>
+            The File Encryption and Decryption System is designed to provide strong security
+            for your important files. In today's digital world, data protection is extremely
+            important, and this project ensures that your sensitive data remains safe from
+            unauthorized access.
+        </p>
+
+        <p>
+            This system allows users to securely encrypt files using advanced encryption
+            techniques and decrypt them only with the correct password or key. It is simple,
+            fast, and user-friendly, making it suitable for both beginners and professionals.
+        </p>
+
+        <!-- Section -->
+        <div class="section">
+            <h2> How It Works</h2>
+            <p>
+                The system uses modern encryption algorithms like AES and ChaCha20 to convert
+                your file into unreadable format. Only authorized users with the correct password
+                or key file can decrypt and access the original data.
+            </p>
+        </div>
+
+        <!-- Features -->
+        <div class="section">
+            <h2> Key Features</h2>
+
+            <div class="features">
+
+                <div class="feature-box">
+                    <h3> Strong Encryption</h3>
+                    <p>Uses advanced algorithms to protect your files from hackers.</p>
+                </div>
+
+                <div class="feature-box">
+                    <h3> Fast Processing</h3>
+                    <p>Encrypt and decrypt files quickly without delays.</p>
+                </div>
+
+                <div class="feature-box">
+                    <h3> User Authentication</h3>
+                    <p>Login system ensures only authorized users can access the system.</p>
+                </div>
+
+                <div class="feature-box">
+                    <h3> Password + Key Security</h3>
+                    <p>Double layer protection using password and key file.</p>
+                </div>
+
+                <div class="feature-box">
+                    <h3> Multiple File Support</h3>
+                    <p>Supports PDF, DOCX, Images, ZIP and more.</p>
+                </div>
+
+                <div class="feature-box">
+                    <h3> Easy to Use</h3>
+                    <p>Simple interface designed for smooth user experience.</p>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Section -->
+        <div class="section">
+            <h2> Project Goal</h2>
+            <p>
+                The main goal of this project is to provide a secure and reliable platform
+                for file protection. It helps users keep their data safe while maintaining
+                ease of use and performance.
+            </p>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            © 2026 SecureFile System | Developed for Educational Purpose
+        </div>
+
+    </div>
+</div>
+
+</body>
+</html>

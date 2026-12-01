@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureF — Try as Guest</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Orbitron:wght@400;600;800&family=Montserrat:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0f0a;
+  --white: #111a11;
+  --border: #1e2e1e;
+  --text: #ffffff;
+  --muted: #9ab8a8;
+  --accent: #00c853;
+  --accent-light: rgba(0,200,83,0.12);
+  --green: #00e676;
+  --green-light: rgba(0,230,118,0.12);
+  --red: #ff5252;
+  --red-light: rgba(255,82,82,0.12);
+  --blue: #40c4ff;
+  --blue-light: rgba(64,196,255,0.12);
+  --orange: #ffab40;
+}
+body.light {
+  --bg: #f0faf4; --white: #ffffff; --border: #d0e8d8; --text: #0f2318;
+  --muted: #4a7a60; --accent: #00a846; --accent-light: rgba(0,168,70,0.1);
+  --green: #00a846; --green-light: rgba(0,168,70,0.1);
+  --red: #d32f2f; --red-light: rgba(211,47,47,0.1);
+  --blue: #0d47a1; --blue-light: rgba(13,71,161,0.1);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+
+@keyframes gradientShift {
+  0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%}
+}
+@keyframes spinAnim { to { transform: rotate(360deg); } }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+@keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  color: var(--text); min-height: 100vh; overflow-x: hidden;
+  background: linear-gradient(-45deg, #020d18, #041a2e, #052e2a, #061f3a, #031520, #073028, #0a1a35, #021810);
+  background-size: 400% 400%;
+  animation: gradientShift 12s ease infinite;
+}
+body.light {
+  background: linear-gradient(-45deg, #e0f7f4, #ddeeff, #d0f0e8, #e8f4ff, #cff4ef, #e0eeff);
+  background-size: 400% 400%;
+  animation: gradientShift 12s ease infinite;
+}
+
+/* ── NAV ── */
+nav {
+  height: 65px; background: transparent;
+  display: flex; align-items: center; padding: 0 30px;
+  position: fixed; top: 0; left: 0; width: 100%; z-index: 1000;
+  transition: background 0.3s ease;
+}
+nav.scrolled { background: rgba(5,15,5,0.7); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(0,200,83,0.15); }
+body.light nav.scrolled { background: rgba(240,255,244,0.88); border-bottom: 1px solid rgba(0,168,70,0.2); }
+
+.brand-name { font-size:24px; font-weight:700; color:#2ecc71; font-family:'Orbitron',sans-serif; letter-spacing:2px; text-decoration:none; }
+.guest-pill { font-size:11px; font-weight:700; color:var(--accent); background:var(--accent-light); border:1px solid rgba(0,200,83,0.3); padding:4px 12px; border-radius:20px; margin-left:12px; }
+.nav-right { display:flex; align-items:center; gap:10px; margin-left:auto; }
+.live-time { font-family:'Montserrat',monospace; font-size:13px; color:var(--muted); background:var(--white); border:1px solid var(--border); padding:6px 14px; border-radius:20px; display:flex; align-items:center; gap:7px; }
+.live-dot { width:7px; height:7px; background:var(--accent); border-radius:50%; animation:blink 1.5s infinite; }
+.icon-nav-btn { width:34px; height:34px; border-radius:50%; border:1px solid var(--border); background:var(--white); color:var(--muted); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:13px; transition:.2s; }
+.icon-nav-btn:hover { color:var(--accent); border-color:var(--accent); }
+
+/* ── TAB BAR ── */
+.tab-bar-wrap { background:rgba(10,20,10,0.6); backdrop-filter:blur(12px); border-bottom:1px solid var(--border); padding:0 32px; display:flex; gap:6px; align-items:center; height:50px; position:sticky; top:65px; z-index:800; }
+body.light .tab-bar-wrap { background:rgba(240,255,244,0.85); }
+.tab-btn { height:36px; padding:0 20px; border-radius:8px; border:none; font-family:'Plus Jakarta Sans',sans-serif; font-size:13px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:8px; background:transparent; color:var(--muted); transition:.2s; }
+.tab-btn:hover { color:var(--text); background:rgba(255,255,255,0.05); }
+.tab-btn.enc-tab.active { background:var(--accent-light); color:var(--accent); border:1px solid rgba(0,200,83,0.25); }
+.tab-btn.dec-tab.active { background:var(--blue-light); color:var(--blue); border:1px solid rgba(64,196,255,0.25); }
+
+/* ── PAGE ── */
+.page { padding: 24px 32px 40px; min-height: calc(100vh - 115px); animation: fadeUp 0.5s ease both; box-sizing: border-box; }
+.page-topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; }
+.page-topbar h1 { font-size:22px; font-weight:700; color:var(--text); }
+.page-topbar h1 span { color:var(--accent); }
+.page-topbar h1 span.blue { color:var(--blue); }
+.page-topbar p { font-size:13px; color:var(--muted); margin-top:3px; }
+
+/* ── PANEL ── */
+.panel-page { display:none; }
+.panel-page.show { display:block; }
+
+/* ── GRID ── */
+.enc-page-wrap {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+/* ── CARD ── */
+.enc-panel { background:var(--white); border:1px solid var(--border); border-radius:16px; padding:24px; margin-bottom:18px; }
+.enc-panel-title { font-size:13px; font-weight:800; color:var(--text); text-transform:uppercase; letter-spacing:.8px; display:flex; align-items:center; gap:8px; margin-bottom:18px; }
+.enc-panel-title i { color:var(--accent); font-size:14px; }
+.enc-panel-title i.blue { color:var(--blue); }
+
+/* ── DROPZONE ── */
+.enc-dropzone { border:2px dashed var(--border); border-radius:12px; padding:36px 20px; text-align:center; cursor:pointer; background:var(--bg); transition:.25s; }
+.enc-dropzone.enc-dz:hover,.enc-dropzone.enc-dz.over { border-color:var(--accent); background:var(--accent-light); }
+.enc-dropzone.dec-dz:hover,.enc-dropzone.dec-dz.over { border-color:var(--blue); background:var(--blue-light); }
+.enc-dropzone input { display:none; }
+.dz-icon { font-size:38px; color:var(--accent); display:block; margin-bottom:12px; transition:transform .2s; }
+.dec-dz .dz-icon { color:var(--blue); }
+.enc-dropzone:hover .dz-icon { transform:translateY(-4px); }
+.dz-title { font-size:15px; font-weight:700; color:var(--text); margin-bottom:4px; }
+.dz-sub { font-size:12px; color:var(--muted); }
+.dz-sub b { color:var(--accent); }
+.dec-dz .dz-sub b { color:var(--blue); }
+
+/* ── FILE PILL ── */
+.enc-file-pill { display:none; align-items:center; gap:12px; background:var(--accent-light); border:1px solid var(--border); border-radius:10px; padding:10px 14px; margin-top:14px; }
+.enc-file-pill.dec-pill { background:var(--blue-light); }
+.enc-file-pill.show { display:flex; }
+.enc-file-pill i { color:var(--accent); font-size:20px; }
+.dec-pill i { color:var(--blue); }
+.efp-name { font-size:13px; font-weight:700; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:220px; }
+.efp-size { font-size:11px; color:var(--muted); margin-top:2px; }
+.efp-rm { margin-left:auto; color:var(--muted); cursor:pointer; font-size:14px; transition:color .2s; flex-shrink:0; }
+.efp-rm:hover { color:var(--red); }
+
+.enc-scan { display:flex; align-items:center; gap:8px; color:var(--green); font-size:12px; font-weight:700; margin-top:12px; padding:8px 12px; background:var(--green-light); border-radius:8px; border:1px solid rgba(0,230,118,0.2); }
+
+/* ── AUTO DETECT BADGE ── */
+.detect-badge { display:none; align-items:center; gap:10px; margin-top:12px; padding:10px 13px; border-radius:10px; border:1.5px solid var(--blue); background:var(--blue-light); }
+.detect-badge.show { display:flex; }
+.db-icon { font-size:18px; color:var(--blue); flex-shrink:0; }
+.db-name { font-size:13px; font-weight:700; color:var(--text); }
+.db-sub { font-size:10px; color:var(--muted); margin-top:2px; }
+.db-tag { margin-left:auto; font-size:10px; font-weight:700; background:var(--blue); color:#000; padding:3px 9px; border-radius:12px; flex-shrink:0; }
+
+/* ── ERROR BOX ── */
+.enc-error-box { display:none; background:var(--red-light); border:1.5px solid var(--red); border-radius:12px; padding:12px 16px; margin-top:14px; color:var(--red); font-size:13px; font-weight:600; align-items:center; gap:10px; }
+.enc-error-box.show { display:flex; }
+
+/* ── SUBMIT BTN ── */
+.enc-submit-btn { width:100%; padding:13px; border-radius:11px; border:none; font-family:'Plus Jakarta Sans',sans-serif; font-size:15px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:9px; transition:.25s; position:relative; overflow:hidden; margin-bottom:18px; }
+.enc-submit-btn.green-btn { background:var(--accent); color:#000; }
+.enc-submit-btn.blue-btn  { background:var(--blue); color:#000; }
+body.light .enc-submit-btn.blue-btn { color:#fff; }
+.enc-submit-btn::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.18),transparent); transform:translateX(-100%); transition:.5s; }
+.enc-submit-btn:hover::after { transform:translateX(100%); }
+.enc-submit-btn.green-btn:hover { box-shadow:0 8px 24px rgba(0,200,83,0.4); transform:translateY(-2px); }
+.enc-submit-btn.blue-btn:hover  { box-shadow:0 8px 24px rgba(64,196,255,0.4); transform:translateY(-2px); }
+.enc-submit-btn:disabled { opacity:.45; cursor:not-allowed; transform:none; box-shadow:none; }
+
+/* ── PROGRESS ── */
+.enc-progress-wrap { display:none; }
+.enc-progress-wrap.show { display:block; }
+.enc-prog-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.enc-prog-label { font-size:13px; font-weight:700; color:var(--text); display:flex; align-items:center; gap:8px; }
+.spin { width:14px; height:14px; border:2px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spinAnim .7s linear infinite; display:inline-block; }
+.spin.blue { border-top-color:var(--blue); }
+.enc-prog-pct { font-size:20px; font-weight:800; color:var(--accent); font-family:'Orbitron',sans-serif; }
+.enc-prog-pct.blue { color:var(--blue); }
+.enc-prog-bar-bg { height:10px; background:var(--border); border-radius:6px; overflow:hidden; margin-bottom:10px; }
+.enc-prog-bar-fill { height:100%; border-radius:6px; width:0%; background:linear-gradient(90deg,var(--accent),#00e676); transition:width .3s ease; }
+.enc-prog-bar-fill.blue { background:linear-gradient(90deg,var(--blue),#00e5ff); }
+.enc-prog-steps { display:flex; justify-content:space-between; }
+.enc-prog-step { font-size:10px; color:var(--muted); font-weight:600; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.enc-prog-step .step-dot { width:8px; height:8px; border-radius:50%; background:var(--border); transition:background .3s; }
+.enc-prog-step.done .step-dot { background:var(--accent); }
+.enc-prog-step.active .step-dot { background:var(--accent); box-shadow:0 0 0 3px var(--accent-light); }
+.enc-prog-step.active { color:var(--accent); }
+.enc-prog-step.done.b .step-dot,.enc-prog-step.active.b .step-dot { background:var(--blue); }
+.enc-prog-step.active.b .step-dot { box-shadow:0 0 0 3px var(--blue-light); }
+.enc-prog-step.active.b { color:var(--blue); }
+.enc-time-est { font-size:11px; color:var(--muted); margin-top:8px; text-align:center; }
+.prog-idle { color:var(--muted); font-size:12px; text-align:center; padding:12px 0; }
+.prog-idle i { font-size:20px; margin-bottom:8px; display:block; color:var(--border); }
+
+/* ── RESULT ── */
+.enc-result-box { display:none; margin-bottom:18px; }
+.enc-result-box.show { display:block; }
+.enc-result-success { background:var(--green-light); border:1.5px solid var(--green); border-radius:12px; padding:20px; }
+.enc-result-header { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+.enc-result-header i { font-size:24px; color:var(--green); }
+.r-title { font-size:15px; font-weight:800; color:var(--text); }
+.r-sub { font-size:12px; color:var(--muted); margin-top:2px; }
+.enc-result-details { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+.enc-detail-item { background:var(--bg); border-radius:8px; padding:10px 13px; border:1px solid var(--border); }
+.d-label { font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin-bottom:3px; }
+.d-value { font-size:13px; font-weight:700; color:var(--text); word-break:break-all; }
+.d-value.green { color:var(--green); }
+.enc-dl-btn { width:100%; padding:12px; border-radius:10px; border:none; background:var(--accent); color:#000; font-size:14px; font-weight:800; cursor:pointer; font-family:'Plus Jakarta Sans',sans-serif; display:flex; align-items:center; justify-content:center; gap:8px; transition:.2s; margin-bottom:8px; }
+.enc-dl-btn:hover { opacity:.85; transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,200,83,0.3); }
+.again-btn { width:100%; padding:10px; border-radius:10px; border:1.5px solid var(--accent); background:transparent; color:var(--accent); font-size:13px; font-weight:700; cursor:pointer; font-family:'Plus Jakarta Sans',sans-serif; display:flex; align-items:center; justify-content:center; gap:7px; transition:.2s; }
+.again-btn:hover { background:var(--accent-light); }
+
+/* ── RIGHT PANEL — sticky ── */
+.enc-settings-panel { position:sticky; top:120px; }
+
+/* ── LABELS & INPUTS ── */
+.enc-label { display:block; font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.7px; margin-bottom:8px; }
+.enc-input-field { width:100%; padding:10px 13px; background:var(--bg); border:1.5px solid var(--border); border-radius:9px; font-size:13px; color:var(--text); font-family:'Plus Jakarta Sans',sans-serif; outline:none; transition:border-color .2s,box-shadow .2s; margin-bottom:16px; }
+.enc-input-field:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-light); }
+.enc-input-field.blue:focus { border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-light); }
+.enc-input-field.shake { animation:shake .4s ease; border-color:var(--red)!important; }
+
+.enc-pw-wrap { position:relative; margin-bottom:8px; }
+.enc-pw-wrap .enc-input-field { margin-bottom:0; padding-right:42px; }
+.enc-pw-eye { position:absolute; right:13px; top:50%; transform:translateY(-50%); color:var(--muted); cursor:pointer; font-size:14px; transition:color .2s; }
+.enc-pw-eye:hover { color:var(--accent); }
+
+.str-bar { height:5px; border-radius:3px; background:var(--border); margin:8px 0 4px; overflow:hidden; }
+.str-fill { height:100%; border-radius:3px; width:0%; transition:width .4s,background .4s; }
+.str-text { font-size:11px; font-weight:700; margin-bottom:8px; min-height:14px; }
+.match-text { font-size:11px; font-weight:700; margin-top:6px; min-height:14px; }
+
+.enc-gen-btn { width:100%; padding:9px; border-radius:8px; border:1.5px solid var(--accent); background:transparent; color:var(--accent); font-size:12px; font-weight:700; cursor:pointer; font-family:'Plus Jakarta Sans',sans-serif; display:flex; align-items:center; justify-content:center; gap:7px; transition:.2s; margin-bottom:16px; }
+.enc-gen-btn:hover { background:var(--accent); color:#000; }
+
+.sec-score-wrap { margin-bottom:0; }
+.sec-score-label { display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:6px; }
+.sec-score-label span:first-child { color:var(--muted); text-transform:uppercase; font-size:10px; letter-spacing:.6px; }
+.sec-score-val { color:var(--accent); }
+.sec-score-bar { height:7px; border-radius:4px; background:var(--border); overflow:hidden; }
+.sec-score-fill { height:100%; border-radius:4px; background:linear-gradient(90deg,var(--red),var(--orange),var(--accent)); transition:width .5s; }
+.sec-score-ticks { display:flex; justify-content:space-between; margin-top:4px; }
+.sec-score-ticks span { font-size:9px; color:var(--muted); }
+.panel-sep { height:1px; background:var(--border); margin:16px 0; }
+.info-sm { font-size:11px; color:var(--muted); line-height:1.6; }
+.info-sm i { color:var(--accent); margin-right:4px; }
+
+/* ── ALGO DROPDOWN ── */
+.algo-dropdown-wrap { position:relative; margin-bottom:16px; }
+.algo-trigger { display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:11px; border:2px solid var(--accent); background:var(--accent-light); cursor:pointer; user-select:none; transition:box-shadow .2s; }
+.algo-trigger.blue-trigger { border-color:var(--blue); background:var(--blue-light); }
+.algo-trigger:hover { box-shadow:0 0 0 3px rgba(0,200,83,0.15); }
+.algo-trigger.blue-trigger:hover { box-shadow:0 0 0 3px rgba(64,196,255,0.15); }
+.at-icon { font-size:17px; color:var(--accent); flex-shrink:0; }
+.at-icon.blue { color:var(--blue); }
+.at-name { font-size:13px; font-weight:700; color:var(--accent); }
+.at-name.blue { color:var(--blue); }
+.at-desc { font-size:10px; color:var(--muted); margin-top:2px; }
+.at-badge { margin-left:auto; font-size:10px; font-weight:700; padding:2px 8px; border-radius:20px; background:rgba(0,200,83,0.18); color:var(--accent); border:1px solid var(--accent); flex-shrink:0; }
+.at-badge.blue { background:rgba(64,196,255,0.18); color:var(--blue); border-color:var(--blue); }
+.at-chevron { margin-left:8px; font-size:12px; color:var(--muted); transition:transform .25s; flex-shrink:0; }
+.algo-dropdown-wrap.open .at-chevron { transform:rotate(180deg); }
+.algo-list { position:absolute; top:calc(100% + 6px); left:0; right:0; background:var(--white); border:1.5px solid var(--border); border-radius:12px; z-index:999; overflow:hidden; box-shadow:0 16px 40px rgba(0,0,0,0.4); opacity:0; transform:translateY(-8px) scale(0.98); pointer-events:none; transition:opacity .2s,transform .2s; }
+.algo-dropdown-wrap.open .algo-list { opacity:1; transform:translateY(0) scale(1); pointer-events:all; }
+.algo-option { display:flex; align-items:center; gap:12px; padding:12px 14px; cursor:pointer; transition:background .15s; border-bottom:1px solid var(--border); }
+.algo-option:last-child { border-bottom:none; }
+.algo-option:hover,.algo-option.active { background:var(--accent-light); }
+.algo-option.blue-opt:hover,.algo-option.blue-opt.active { background:var(--blue-light); }
+.ao-icon { font-size:17px; color:var(--muted); flex-shrink:0; transition:color .15s; }
+.algo-option:hover .ao-icon,.algo-option.active .ao-icon { color:var(--accent); }
+.algo-option.blue-opt:hover .ao-icon,.algo-option.blue-opt.active .ao-icon { color:var(--blue); }
+.ao-name { font-size:13px; font-weight:700; color:var(--text); }
+.ao-desc { font-size:10px; color:var(--muted); margin-top:2px; }
+.algo-option:hover .ao-name,.algo-option.active .ao-name { color:var(--accent); }
+.algo-option.blue-opt:hover .ao-name,.algo-option.blue-opt.active .ao-name { color:var(--blue); }
+.ao-badge { margin-left:auto; font-size:10px; font-weight:700; padding:2px 8px; border-radius:20px; background:var(--accent-light); color:var(--accent); flex-shrink:0; }
+.ao-check { margin-left:8px; color:var(--accent); font-size:13px; opacity:0; transition:opacity .15s; flex-shrink:0; }
+.algo-option.blue-opt .ao-check { color:var(--blue); }
+.algo-option.active .ao-check { opacity:1; }
+.no-file-ph { font-size:12px; color:var(--muted); padding:10px 12px; background:var(--bg); border-radius:8px; border:1px solid var(--border); display:flex; align-items:center; gap:8px; margin-bottom:16px; }
+
+/* ── RSA PANEL ── */
+.rsa-right-panel { display:none; }
+.rsa-right-panel.show { display:block; }
+.key-gen-info-sm { display:flex; align-items:flex-start; gap:9px; padding:10px 13px; border-radius:9px; background:var(--blue-light); border:1px solid rgba(64,196,255,0.25); margin-bottom:14px; font-size:11px; color:var(--muted); line-height:1.6; }
+.key-gen-info-sm i { color:var(--blue); font-size:13px; margin-top:1px; flex-shrink:0; }
+.key-gen-btn { width:100%; padding:11px 14px; border:1.5px solid var(--accent); border-radius:10px; background:transparent; color:var(--accent); font-size:13px; font-weight:700; font-family:'Plus Jakarta Sans',sans-serif; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition:.2s; margin-bottom:12px; }
+.key-gen-btn:hover { background:var(--accent); color:#000; }
+.key-gen-btn:disabled { opacity:.45; cursor:not-allowed; }
+.key-gen-btn .spin-sm { width:12px; height:12px; border:2px solid rgba(0,200,83,0.3); border-top-color:var(--accent); border-radius:50%; animation:spinAnim .7s linear infinite; display:none; }
+.key-gen-btn.loading .spin-sm { display:inline-block; }
+.key-gen-btn.loading .btn-icon { display:none; }
+.key-ready-pill { display:none; align-items:center; gap:8px; padding:9px 13px; border-radius:9px; background:var(--green-light); border:1px solid rgba(0,230,118,0.25); font-size:12px; font-weight:700; color:var(--green); margin-bottom:12px; }
+.key-ready-pill.show { display:flex; }
+.key-ul-label { display:flex; align-items:center; gap:8px; padding:10px 13px; border:1.5px dashed var(--border); border-radius:10px; cursor:pointer; font-size:12px; color:var(--muted); transition:.2s; background:var(--bg); margin-bottom:6px; }
+.key-ul-label:hover { border-color:var(--blue); color:var(--blue); background:var(--blue-light); }
+.key-ul-label i { color:var(--blue); font-size:14px; }
+.key-ul-label input { display:none; }
+.key-fn { font-size:11px; color:var(--green); margin-bottom:12px; min-height:14px; }
+
+/* ── TOAST ── */
+.toast { position:fixed; bottom:28px; right:28px; background:var(--white); border:1px solid var(--border); border-left:4px solid var(--accent); padding:12px 18px; border-radius:10px; font-size:13px; color:var(--text); box-shadow:0 8px 24px rgba(0,0,0,0.2); display:flex; align-items:center; gap:10px; transform:translateX(130%); transition:transform .4s ease; z-index:9999; }
+.toast.show { transform:translateX(0); }
+.toast i { color:var(--accent); }
+.toast.err { border-left-color:var(--red); }
+.toast.err i { color:var(--red); }
+
+@media(max-width:1000px) { .enc-page-wrap { grid-template-columns:1fr; } .enc-settings-panel { position:static; } }
+@media(max-width:600px) { .page { padding:16px 14px 28px; } }
+</style>
+</head>
+<body style="background: linear-gradient(-45deg, #020d18, #041a2e, #052e2a, #061f3a, #031520, #073028, #0a1a35, #021810); background-size: 400% 400%; min-height: 100vh;">
+
+<!-- NAV -->
+<nav id="mainNav">
+  <a href="/" class="brand-name">secureF</a>
+  <span class="guest-pill">Guest Mode</span>
+  <div class="nav-right">
+    <div class="live-time"><span class="live-dot"></span><span id="liveClock">--:--:--</span></div>
+    <button class="icon-nav-btn" onclick="toggleTheme()" title="Toggle theme"><i class="fas fa-sun" id="themeIco"></i></button>
+  </div>
+</nav>
+
+<!-- TAB BAR -->
+<div class="tab-bar-wrap">
+  <button class="tab-btn enc-tab active" id="tabEnc" onclick="switchTab('enc')"><i class="fas fa-lock"></i> Encrypt File</button>
+  <button class="tab-btn dec-tab" id="tabDec" onclick="switchTab('dec')"><i class="fas fa-unlock-alt"></i> Decrypt File</button>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><i class="fas fa-check-circle" id="toastIco"></i><span id="toastMsg"></span></div>
+
+<!-- PAGE -->
+<div class="page" style="margin-top:65px;">
+
+  <!-- ══════════ ENCRYPT PANEL ══════════ -->
+  <div class="panel-page show" id="panelEnc">
+    <div class="page-topbar">
+      <div>
+        <h1><span>Encrypt</span> Your File</h1>
+        <p>Secure your files with military-grade encryption algorithms.</p>
+      </div>
+    </div>
+
+    <div class="enc-page-wrap">
+      <!-- LEFT -->
+      <div class="enc-left">
+        <div class="enc-panel">
+          <div class="enc-panel-title"><i class="fas fa-cloud-arrow-up"></i> Upload File</div>
+          <div class="enc-dropzone enc-dz" id="encDz"
+            onclick="document.getElementById('encFIn').click()"
+            ondragover="dzOver(event,'encDz')" ondragleave="dzLeave('encDz')" ondrop="dzDrop(event,'enc')">
+            <input type="file" id="encFIn" onchange="setEF(this.files[0])">
+            <i class="fas fa-file-shield dz-icon"></i>
+            <div class="dz-title">Drop your file here</div>
+            <div class="dz-sub">or <b>click to browse</b> — PDF, DOCX, PNG, ZIP & more</div>
+          </div>
+          <div class="enc-file-pill" id="encPill">
+            <i class="fas fa-file-shield"></i>
+            <div><div class="efp-name" id="encFName">—</div><div class="efp-size" id="encFSize">—</div></div>
+            <span class="efp-rm" onclick="rmEF()"><i class="fas fa-xmark"></i></span>
+          </div>
+          <div class="enc-scan" id="encScan" style="display:none;"><i class="fas fa-shield-check"></i> File Scanned — No Threats Detected!</div>
+          <div class="enc-error-box" id="encErrBox"><i class="fas fa-circle-exclamation"></i><span id="encErrMsg"></span></div>
+        </div>
+
+        <button class="enc-submit-btn green-btn" id="encBtn" onclick="startEnc()"><i class="fas fa-lock"></i> Encrypt File</button>
+
+        <div class="enc-panel">
+          <div class="enc-panel-title"><i class="fas fa-circle-notch"></i> Encryption Progress</div>
+          <div class="enc-progress-wrap" id="encProgWrap">
+            <div class="enc-prog-header">
+              <div class="enc-prog-label"><span class="spin" id="encSpinner"></span><span id="encProgLbl">Uploading...</span></div>
+              <div class="enc-prog-pct" id="encProgPct">0%</div>
+            </div>
+            <div class="enc-prog-bar-bg"><div class="enc-prog-bar-fill" id="encProgBar"></div></div>
+            <div class="enc-prog-steps">
+              <div class="enc-prog-step" id="ep1"><div class="step-dot"></div>Upload</div>
+              <div class="enc-prog-step" id="ep2"><div class="step-dot"></div>KeyGen</div>
+              <div class="enc-prog-step" id="ep3"><div class="step-dot"></div>Encrypt</div>
+              <div class="enc-prog-step" id="ep4"><div class="step-dot"></div>Finalize</div>
+              <div class="enc-prog-step" id="ep5"><div class="step-dot"></div>Ready</div>
+            </div>
+            <div class="enc-time-est" id="encTimeEst"></div>
+          </div>
+          <div class="prog-idle" id="encIdle"><i class="fas fa-lock"></i>Progress will appear after you click Encrypt</div>
+        </div>
+
+        <div class="enc-result-box" id="encResultBox">
+          <div class="enc-result-success">
+            <div class="enc-result-header"><i class="fas fa-circle-check"></i><div><div class="r-title">File Encrypted Successfully!</div><div class="r-sub" id="encResSub">—</div></div></div>
+            <div class="enc-result-details">
+              <div class="enc-detail-item"><div class="d-label">Original File</div><div class="d-value" id="rOrig">—</div></div>
+              <div class="enc-detail-item"><div class="d-label">Encrypted File</div><div class="d-value green" id="rEnc">—</div></div>
+              <div class="enc-detail-item"><div class="d-label">Algorithm</div><div class="d-value green" id="rAlgo">—</div></div>
+              <div class="enc-detail-item"><div class="d-label">Time Taken</div><div class="d-value green" id="rTime">—</div></div>
+            </div>
+            <button class="enc-dl-btn" onclick="dlBlob('enc')"><i class="fas fa-download"></i> Download Encrypted File</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT -->
+      <div class="enc-settings-panel">
+        <!-- ALGO -->
+        <div class="enc-panel">
+          <div class="enc-panel-title"><i class="fas fa-microchip"></i> Encryption Algorithm</div>
+          <div class="algo-dropdown-wrap" id="eAlgoWrap">
+            <div class="algo-trigger" id="eAlgoTrigger" onclick="toggleAlgoDrop('eAlgoWrap')">
+              <i class="fas fa-shield-halved at-icon" id="eAtIcon"></i>
+              <div><div class="at-name" id="eAtName">AES-256-GCM</div><div class="at-desc" id="eAtDesc">Symmetric · Industry Standard</div></div>
+              <span class="at-badge" id="eAtBadge">Best</span>
+              <i class="fas fa-chevron-down at-chevron"></i>
+            </div>
+            <div class="algo-list" id="eAlgoList">
+              <div class="algo-option active" data-val="AES" data-display="AES-256-GCM" data-desc="Symmetric · Industry Standard" data-icon="fa-shield-halved" data-badge="Best" onclick="ePickAlgo(this)">
+                <i class="fas fa-shield-halved ao-icon"></i>
+                <div><div class="ao-name">AES-256-GCM</div><div class="ao-desc">Symmetric · Industry Standard</div></div>
+                <span class="ao-badge">Best</span><i class="fas fa-check ao-check"></i>
+              </div>
+              <div class="algo-option" data-val="CHACHA" data-display="ChaCha20-Poly1305" data-desc="Stream Cipher · Mobile Fast" data-icon="fa-bolt" data-badge="Fast" onclick="ePickAlgo(this)">
+                <i class="fas fa-bolt ao-icon"></i>
+                <div><div class="ao-name">ChaCha20-Poly1305</div><div class="ao-desc">Stream Cipher · Mobile Fast</div></div>
+                <span class="ao-badge">Fast</span><i class="fas fa-check ao-check"></i>
+              </div>
+              <div class="algo-option" data-val="HYBRID" data-display="RSA-2048 + AES Hybrid" data-desc="Asymmetric · Key Exchange" data-icon="fa-key" data-badge="" onclick="ePickAlgo(this)">
+                <i class="fas fa-key ao-icon"></i>
+                <div><div class="ao-name">RSA-2048 Hybrid</div><div class="ao-desc">Asymmetric · Key Exchange</div></div>
+                <i class="fas fa-check ao-check"></i>
+              </div>
+            </div>
+          </div>
+          <input type="hidden" id="eAlgoVal" value="AES">
+          <input type="hidden" id="eAlgoDisplay" value="AES-256-GCM">
+        </div>
+
+        <!-- PASSWORD -->
+        <div class="enc-panel" id="encPwPanel">
+          <div class="enc-panel-title"><i class="fas fa-lock"></i> Password & Key</div>
+          <label class="enc-label">Encryption Password</label>
+          <div class="enc-pw-wrap">
+            <input type="password" class="enc-input-field" id="encPw" placeholder="Create a strong password..." oninput="strCheck(this.value,'eStr','eStrT');secScore('enc')">
+            <span class="enc-pw-eye" onclick="tpw('encPw',this)"><i class="fas fa-eye"></i></span>
+          </div>
+          <div class="str-bar"><div class="str-fill" id="eStr"></div></div>
+          <div class="str-text" id="eStrT"></div>
+          <button class="enc-gen-btn" onclick="genPw('enc')"><i class="fas fa-wand-magic-sparkles"></i> Generate Strong Password</button>
+          <label class="enc-label">Confirm Password</label>
+          <div class="enc-pw-wrap" style="margin-bottom:16px;">
+            <input type="password" class="enc-input-field" id="encPwC" placeholder="Re-enter password..." oninput="matchCheck('encPw','encPwC','eMatch')">
+            <span class="enc-pw-eye" onclick="tpw('encPwC',this)"><i class="fas fa-eye"></i></span>
+          </div>
+          <div class="str-text" id="eMatch"></div>
+          <div class="panel-sep"></div>
+          <div class="sec-score-wrap">
+            <div class="sec-score-label"><span>Security Score</span><span class="sec-score-val" id="eScoreVal">0 / 100</span></div>
+            <div class="sec-score-bar"><div class="sec-score-fill" id="eScoreFill" style="width:0%;"></div></div>
+            <div class="sec-score-ticks"><span>Weak</span><span>Fair</span><span>Strong</span><span>Max</span></div>
+          </div>
+          <div class="panel-sep"></div>
+          <div class="info-sm"><i class="fas fa-circle-info"></i>Password is never stored. Keep it safe — you'll need it to decrypt.</div>
+        </div>
+
+        <!-- RSA PANEL -->
+        <div class="enc-panel rsa-right-panel" id="encRsaPanel">
+          <div class="enc-panel-title"><i class="fas fa-key"></i> RSA Key & Password</div>
+          <div class="key-gen-info-sm"><i class="fas fa-circle-info"></i><span>Set a password to protect your private key, then generate the key pair. The private key will auto-download — keep it to decrypt later.</span></div>
+          <label class="enc-label">Key Password</label>
+          <div class="enc-pw-wrap">
+            <input type="password" class="enc-input-field" id="hybPw" placeholder="Password for private key..." oninput="strCheck(this.value,'hStr','hStrT');secScore('hyb')">
+            <span class="enc-pw-eye" onclick="tpw('hybPw',this)"><i class="fas fa-eye"></i></span>
+          </div>
+          <div class="str-bar"><div class="str-fill" id="hStr"></div></div>
+          <div class="str-text" id="hStrT"></div>
+          <button class="enc-gen-btn" onclick="genPw('hyb')"><i class="fas fa-wand-magic-sparkles"></i> Generate Strong Password</button>
+          <label class="enc-label">Confirm Key Password</label>
+          <div class="enc-pw-wrap" style="margin-bottom:8px;">
+            <input type="password" class="enc-input-field" id="hybPwC" placeholder="Re-enter key password..." oninput="matchCheck('hybPw','hybPwC','hMatch')">
+            <span class="enc-pw-eye" onclick="tpw('hybPwC',this)"><i class="fas fa-eye"></i></span>
+          </div>
+          <div class="str-text" id="hMatch" style="margin-bottom:14px;"></div>
+          <button class="key-gen-btn" id="kgBtn" onclick="genRSA()">
+            <i class="fas fa-key btn-icon"></i><span class="spin-sm"></span><span id="kgTxt">Generate RSA Key Pair</span>
+          </button>
+          <div class="key-ready-pill" id="kReadyPill"><i class="fas fa-circle-check"></i><span>Keys ready — private key downloaded!</span></div>
+          <div class="panel-sep"></div>
+          <div class="sec-score-wrap">
+            <div class="sec-score-label"><span>Security Score</span><span class="sec-score-val" id="hScoreVal">0 / 100</span></div>
+            <div class="sec-score-bar"><div class="sec-score-fill" id="hScoreFill" style="width:0%;"></div></div>
+            <div class="sec-score-ticks"><span>Weak</span><span>Fair</span><span>Strong</span><span>Max</span></div>
+          </div>
+          <div class="panel-sep"></div>
+          <div class="info-sm"><i class="fas fa-circle-info"></i>Both key and password are required to decrypt. Neither is stored on the server.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ DECRYPT PANEL ══════════ -->
+  <div class="panel-page" id="panelDec">
+    <div class="page-topbar">
+      <div>
+        <h1><span class="blue">Decrypt</span> Your File</h1>
+        <p>Restore your encrypted files using the original password or key.</p>
+      </div>
+    </div>
+
+    <div class="enc-page-wrap">
+      <!-- LEFT -->
+      <div class="enc-left">
+        <div class="enc-panel">
+          <div class="enc-panel-title"><i class="fas fa-file-import blue"></i> Upload Encrypted File</div>
+          <div class="enc-dropzone dec-dz" id="decDz"
+            onclick="document.getElementById('decFIn').click()"
+            ondragover="dzOver(event,'decDz')" ondragleave="dzLeave('decDz')" ondrop="dzDrop(event,'dec')">
+            <input type="file" id="decFIn" onchange="setDF(this.files[0])">
+            <i class="fas fa-file-lock dz-icon"></i>
+            <div class="dz-title">Drop encrypted file here</div>
+            <div class="dz-sub">or <b>click to browse</b> — .enc, .aes, .bin, .sec</div>
+          </div>
+          <div class="enc-file-pill dec-pill" id="decPill">
+            <i class="fas fa-file-lock"></i>
+            <div><div class="efp-name" id="decFName">—</div><div class="efp-size" id="decFSize">—</div></div>
+            <span class="efp-rm" onclick="rmDF()"><i class="fas fa-xmark"></i></span>
+          </div>
+          <div class="detect-badge" id="detectBadge">
+            <i class="fas fa-wand-magic-sparkles db-icon"></i>
+            <div><div class="db-name" id="dbName">—</div><div class="db-sub">Detected from filename</div></div>
+            <span class="db-tag">Auto</span>
+          </div>
+          <div class="enc-error-box" id="decErrBox"><i class="fas fa-circle-exclamation"></i><span id="decErrMsg"></span></div>
+        </div>
+
+        <button class="enc-submit-btn blue-btn" id="decBtn" onclick="startDec()"><i class="fas fa-unlock-alt"></i> Decrypt File</button>
+
+        <div class="enc-panel">
+          <div class="enc-panel-title"><i class="fas fa-circle-notch blue"></i> Decryption Progress</div>
+          <div class="enc-progress-wrap" id="decProgWrap">
+            <div class="enc-prog-header">
+              <div class="enc-prog-label"><span class="spin blue"></span><span id="decProgLbl">Verifying...</span></div>
+              <div class="enc-prog-pct blue" id="decProgPct">0%</div>
+            </div>
+            <div class="enc-prog-bar-bg"><div class="enc-prog-bar-fill blue" id="decProgBar"></div></div>
+            <div class="enc-prog-steps">
+              <div class="enc-prog-step" id="dp1"><div class="step-dot"></div>Verify</div>
+              <div class="enc-prog-step" id="dp2"><div class="step-dot"></div>KeyDerive</div>
+              <div class="enc-prog-step" id="dp3"><div class="step-dot"></div>Decrypt</div>
+              <div class="enc-prog-step" id="dp4"><div class="step-dot"></div>Integrity</div>
+              <div class="enc-prog-step" id="dp5"><div class="step-dot"></div>Done</div>
+            </div>
+            <div class="enc-time-est" id="decTimeEst"></div>
+          </div>
+          <div class="prog-idle" id="decIdle"><i class="fas fa-unlock-alt"></i>Progress will appear after you click Decrypt</div>
+        </div>
+
+        <div class="enc-result-box" id="decResultBox">
+          <div class="enc-result-success">
+            <div class="enc-result-header"><i class="fas fa-circle-check"></i><div><div class="r-title">File Decrypted Successfully!</div><div class="r-sub" id="decResSub">—</div></div></div>
+            <div class="enc-result-details">
+              <div class="enc-detail-item"><div class="d-label">Encrypted File</div><div class="d-value" id="dRE">—</div></div>
+              <div class="enc-detail-item"><div class="d-label">Decrypted File</div><div class="d-value green" id="dRD">—</div></div>
+              <div class="enc-detail-item"><div class="d-label">Algorithm</div><div class="d-value green" id="dRA">—</div></div>
+              <div class="enc-detail-item"><div class="d-label">Time Taken</div><div class="d-value green" id="dRT">—</div></div>
+            </div>
+            <button class="enc-dl-btn" onclick="dlBlob('dec')"><i class="fas fa-download"></i> Download Decrypted File</button>
+            <button class="again-btn" onclick="decAgain()"><i class="fas fa-plus"></i> Decrypt Another File</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT -->
+      <div class="enc-settings-panel">
+        <!-- ALGO -->
+        <div class="enc-panel">
+          <div class="enc-panel-title"><i class="fas fa-microchip blue"></i> Decryption Algorithm</div>
+          <div class="no-file-ph" id="dAlgoPH"><i class="fas fa-file-arrow-up" style="color:var(--blue);"></i> Upload a file — algorithm auto-detected.</div>
+          <div style="display:none;" id="dAlgoWrapOuter">
+            <div class="algo-dropdown-wrap" id="dAlgoWrap">
+              <div class="algo-trigger blue-trigger" id="dAlgoTrigger" onclick="toggleAlgoDrop('dAlgoWrap')">
+                <i class="fas fa-shield-halved at-icon blue" id="dAtIcon"></i>
+                <div><div class="at-name blue" id="dAtName">AES-256-GCM</div><div class="at-desc" id="dAtDesc">Symmetric · Password based</div></div>
+                <span class="at-badge blue" id="dAtBadge" style="display:none;"></span>
+                <i class="fas fa-chevron-down at-chevron"></i>
+              </div>
+              <div class="algo-list" id="dAlgoList">
+                <div class="algo-option blue-opt active" data-val="AES" data-display="AES-256-GCM" data-desc="Symmetric · Password based" data-icon="fa-shield-halved" onclick="dPickAlgo(this)">
+                  <i class="fas fa-shield-halved ao-icon"></i>
+                  <div><div class="ao-name">AES-256-GCM</div><div class="ao-desc">Symmetric · Password based</div></div>
+                  <i class="fas fa-check ao-check"></i>
+                </div>
+                <div class="algo-option blue-opt" data-val="CHACHA" data-display="ChaCha20-Poly1305" data-desc="Stream Cipher · Password" data-icon="fa-bolt" onclick="dPickAlgo(this)">
+                  <i class="fas fa-bolt ao-icon"></i>
+                  <div><div class="ao-name">ChaCha20-Poly1305</div><div class="ao-desc">Stream Cipher · Password</div></div>
+                  <i class="fas fa-check ao-check"></i>
+                </div>
+                <div class="algo-option blue-opt" data-val="HYBRID" data-display="RSA + AES Hybrid" data-desc="Asymmetric · Private Key" data-icon="fa-key" onclick="dPickAlgo(this)">
+                  <i class="fas fa-key ao-icon"></i>
+                  <div><div class="ao-name">RSA + AES Hybrid</div><div class="ao-desc">Asymmetric · Private Key</div></div>
+                  <i class="fas fa-check ao-check"></i>
+                </div>
+              </div>
+            </div>
+            <input type="hidden" id="dAlgoVal" value="AES">
+          </div>
+        </div>
+
+        <!-- PASSWORD -->
+        <div class="enc-panel">
+          <div class="enc-panel-title"><i class="fas fa-key blue"></i> Password & Key</div>
+          <div id="decPwSec">
+            <label class="enc-label">Decryption Password</label>
+            <div class="enc-pw-wrap" style="margin-bottom:0;">
+              <input type="password" class="enc-input-field blue" id="decPw" placeholder="Enter your decryption password...">
+              <span class="enc-pw-eye" onclick="tpw('decPw',this)"><i class="fas fa-eye"></i></span>
+            </div>
+          </div>
+          <div style="display:none;" id="decRsaSec">
+            <label class="enc-label">Private Key File (.pem)</label>
+            <label class="key-ul-label"><i class="fas fa-file-shield"></i><span id="pkLbl">Click to upload private key (.pem)</span><input type="file" id="pkIn" accept=".pem,.key" onchange="pkSel(this)"></label>
+            <div class="key-fn" id="pkFn"></div>
+            <label class="enc-label">Private Key Password</label>
+            <div class="enc-pw-wrap" style="margin-bottom:0;">
+              <input type="password" class="enc-input-field blue" id="pkPw" placeholder="Password used when generating keys...">
+              <span class="enc-pw-eye" onclick="tpw('pkPw',this)"><i class="fas fa-eye"></i></span>
+            </div>
+          </div>
+          <div class="panel-sep"></div>
+          <div class="info-sm"><i class="fas fa-circle-info" style="color:var(--blue);"></i>Algorithm is auto-detected from filename. For RSA files, upload your .pem private key.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<script>
+const BLOCKED = new Set(['exe','msi','com','scr','bat','cmd','vbs','ps1','dll','sys','apk','jar','xlsm','docm']);
+const AD = { AES:'AES-256-GCM', CHACHA:'ChaCha20-Poly1305', HYBRID:'RSA-2048 + AES Hybrid' };
+const EPS = ['ep1','ep2','ep3','ep4','ep5'], DPS = ['dp1','dp2','dp3','dp4','dp5'];
+
+let eFile=null, dFile=null, eBlob=null, dBlob=null, eFn='', dFn='';
+let rsaPub=null, rsaPrivBlob=null, eStartT=null, dStartT=null;
+
+setInterval(()=>{
+  document.getElementById('liveClock').textContent = new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+},1000);
+
+window.addEventListener('scroll',()=>document.getElementById('mainNav').classList.toggle('scrolled',scrollY>10));
+
+let light=false;
+function toggleTheme(){
+  light=!light; document.body.classList.toggle('light',light);
+  document.getElementById('themeIco').className=light?'fas fa-moon':'fas fa-sun';
+  showToast(light?'Light mode on':'Dark mode on');
+}
+
+function switchTab(t){
+  document.getElementById('panelEnc').classList.toggle('show',t==='enc');
+  document.getElementById('panelDec').classList.toggle('show',t==='dec');
+  document.getElementById('tabEnc').classList.toggle('active',t==='enc');
+  document.getElementById('tabDec').classList.toggle('active',t==='dec');
+}
+
+let tT;
+function showToast(msg,err){
+  const t=document.getElementById('toast');
+  document.getElementById('toastMsg').textContent=msg;
+  t.classList.toggle('err',!!err);
+  document.getElementById('toastIco').className=err?'fas fa-circle-exclamation':'fas fa-check-circle';
+  t.classList.add('show'); clearTimeout(tT); tT=setTimeout(()=>t.classList.remove('show'),3500);
+}
+function showErr(boxId,msgId,msg){ document.getElementById(msgId).textContent=msg; document.getElementById(boxId).classList.add('show'); showToast(msg,true); }
+function hideErr(id){ document.getElementById(id).classList.remove('show'); }
+
+function fmtSz(b){ if(b<1024)return b+' B'; if(b<1048576)return(b/1024).toFixed(1)+' KB'; return(b/1048576).toFixed(2)+' MB'; }
+function vFile(f){ if(f.size>52428800)return`File too large (${(f.size/1048576).toFixed(1)} MB). Max 50 MB.`; const ext=f.name.split('.').pop().toLowerCase(); if(BLOCKED.has(ext))return`.${ext} files are blocked for security.`; return null; }
+
+function trigDL(blob,name){ const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000); }
+function dlBlob(m){ if(m==='enc'){if(!eBlob){showToast('No file ready',true);return}trigDL(eBlob,eFn);showToast('Downloading '+eFn);}else{if(!dBlob){showToast('No file ready',true);return}trigDL(dBlob,dFn);showToast('Downloading '+dFn);} }
+
+function dzOver(e,id){e.preventDefault();document.getElementById(id).classList.add('over');}
+function dzLeave(id){document.getElementById(id).classList.remove('over');}
+function dzDrop(e,m){e.preventDefault();document.getElementById(m==='enc'?'encDz':'decDz').classList.remove('over');const f=e.dataTransfer.files[0];if(f)m==='enc'?setEF(f):setDF(f);}
+
+function setEF(f){
+  const err=vFile(f); if(err){document.getElementById('encFIn').value='';showErr('encErrBox','encErrMsg',err);return;}
+  eFile=f; hideErr('encErrBox');
+  document.getElementById('encFName').textContent=f.name; document.getElementById('encFSize').textContent=fmtSz(f.size);
+  document.getElementById('encPill').classList.add('show'); document.getElementById('encScan').style.display='flex';
+  eBlob=null; document.getElementById('encResultBox').classList.remove('show');
+}
+function rmEF(){eFile=null;document.getElementById('encFIn').value='';document.getElementById('encPill').classList.remove('show');document.getElementById('encScan').style.display='none';hideErr('encErrBox');eBlob=null;document.getElementById('encResultBox').classList.remove('show');}
+
+function setDF(f){
+  dFile=f; hideErr('decErrBox');
+  document.getElementById('decFName').textContent=f.name; document.getElementById('decFSize').textContent=fmtSz(f.size);
+  document.getElementById('decPill').classList.add('show'); dBlob=null; document.getElementById('decResultBox').classList.remove('show');
+  autoDetect(f);
+}
+function rmDF(){dFile=null;document.getElementById('decFIn').value='';document.getElementById('decPill').classList.remove('show');document.getElementById('dAlgoPH').style.display='flex';document.getElementById('dAlgoWrapOuter').style.display='none';document.getElementById('detectBadge').classList.remove('show');hideErr('decErrBox');dBlob=null;document.getElementById('decResultBox').classList.remove('show');}
+
+function autoDetect(f){
+  const n=f.name.toLowerCase(); let a='AES';
+  if(n.includes('chacha')||n.includes('cc20'))a='CHACHA'; else if(n.includes('hybrid')||n.includes('rsa'))a='HYBRID';
+  document.getElementById('dAlgoPH').style.display='none'; document.getElementById('dAlgoWrapOuter').style.display='block';
+  document.getElementById('dAlgoVal').value=a;
+  const opt=document.querySelector(`#dAlgoList [data-val="${a}"]`);
+  if(opt)dPickAlgo(opt);
+  document.getElementById('dbName').textContent=AD[a];
+  document.getElementById('detectBadge').classList.add('show');
+}
+
+function toggleAlgoDrop(id){ document.getElementById(id).classList.toggle('open'); }
+document.addEventListener('click',function(e){
+  ['eAlgoWrap','dAlgoWrap'].forEach(id=>{const w=document.getElementById(id);if(w&&!w.contains(e.target))w.classList.remove('open');});
+});
+
+function ePickAlgo(el){
+  document.querySelectorAll('#eAlgoList .algo-option').forEach(o=>o.classList.remove('active'));
+  el.classList.add('active');
+  const v=el.dataset.val, disp=el.dataset.display, desc=el.dataset.desc, icon=el.dataset.icon, badge=el.dataset.badge;
+  document.getElementById('eAtIcon').className='fas '+icon+' at-icon';
+  document.getElementById('eAtName').textContent=disp;
+  document.getElementById('eAtDesc').textContent=desc;
+  const b=document.getElementById('eAtBadge'); if(badge){b.textContent=badge;b.style.display='inline-block';}else{b.style.display='none';}
+  document.getElementById('eAlgoVal').value=v; document.getElementById('eAlgoDisplay').value=disp;
+  document.getElementById('eAlgoWrap').classList.remove('open');
+  const h=v==='HYBRID';
+  document.getElementById('encPwPanel').style.display=h?'none':'block';
+  document.getElementById('encRsaPanel').classList.toggle('show',h);
+  if(!h){rsaPub=null;rsaPrivBlob=null;document.getElementById('kReadyPill').classList.remove('show');}
+}
+function dPickAlgo(el){
+  document.querySelectorAll('#dAlgoList .algo-option').forEach(o=>o.classList.remove('active'));
+  el.classList.add('active');
+  const v=el.dataset.val, disp=el.dataset.display, desc=el.dataset.desc, icon=el.dataset.icon;
+  document.getElementById('dAtIcon').className='fas '+icon+' at-icon blue';
+  document.getElementById('dAtName').textContent=disp;
+  document.getElementById('dAtDesc').textContent=desc;
+  document.getElementById('dAlgoVal').value=v;
+  document.getElementById('dAlgoWrap').classList.remove('open');
+  const h=v==='HYBRID';
+  document.getElementById('decPwSec').style.display=h?'none':'block';
+  document.getElementById('decRsaSec').style.display=h?'block':'none';
+}
+
+function tpw(id,btn){const i=document.getElementById(id);i.type=i.type==='password'?'text':'password';btn.querySelector('i').className=i.type==='password'?'fas fa-eye':'fas fa-eye-slash';}
+function strCheck(v,fid,tid){
+  const f=document.getElementById(fid),t=document.getElementById(tid);
+  if(!v){f.style.width='0%';t.textContent='';return;}
+  let s=0; if(v.length>=8)s++;if(v.length>=14)s++;if(/[A-Z]/.test(v))s++;if(/[0-9]/.test(v))s++;if(/[^A-Za-z0-9]/.test(v))s++;
+  const lvl=[{w:'16%',c:'#ff5252',t:'Very Weak'},{w:'35%',c:'#ff7043',t:'Weak'},{w:'55%',c:'#ffb300',t:'Fair'},{w:'78%',c:'#00c853',t:'Strong'},{w:'100%',c:'#00e676',t:'Very Strong'}][Math.min(4,Math.max(0,s-1))];
+  f.style.width=lvl.w;f.style.background=lvl.c;t.textContent='Strength: '+lvl.t;t.style.color=lvl.c;
+}
+function matchCheck(i1,i2,oid){
+  const p1=document.getElementById(i1).value,p2=document.getElementById(i2).value,el=document.getElementById(oid);
+  if(!p2){el.textContent='';return;} el.textContent=p1===p2?'✓ Passwords match':'✗ Passwords do not match'; el.style.color=p1===p2?'var(--green)':'var(--red)';
+}
+function genPw(m){
+  const up='ABCDEFGHIJKLMNOPQRSTUVWXYZ',lo='abcdefghijklmnopqrstuvwxyz',nu='0123456789',sy='@$!%*?&#^';
+  let p=up[~~(Math.random()*26)]+lo[~~(Math.random()*26)]+nu[~~(Math.random()*10)]+sy[~~(Math.random()*sy.length)];
+  const all=up+lo+nu+sy; for(let i=4;i<16;i++)p+=all[~~(Math.random()*all.length)];
+  p=p.split('').sort(()=>Math.random()-.5).join('');
+  if(m==='enc'){document.getElementById('encPw').value=p;document.getElementById('encPwC').value=p;strCheck(p,'eStr','eStrT');matchCheck('encPw','encPwC','eMatch');}
+  else{document.getElementById('hybPw').value=p;document.getElementById('hybPwC').value=p;strCheck(p,'hStr','hStrT');matchCheck('hybPw','hybPwC','hMatch');}
+  showToast('Strong password generated!');
+}
+function secScore(m){
+  const pw=m==='enc'?document.getElementById('encPw').value:document.getElementById('hybPw').value;
+  let s=30; if(pw.length>=8)s+=10;if(pw.length>=14)s+=10;if(/[A-Z]/.test(pw))s+=8;if(/[0-9]/.test(pw))s+=8;if(/[^A-Za-z0-9]/.test(pw))s+=9;
+  if(m==='hyb'&&rsaPub)s+=5; s=Math.min(100,s);
+  document.getElementById(m==='enc'?'eScoreVal':'hScoreVal').textContent=s+' / 100';
+  document.getElementById(m==='enc'?'eScoreFill':'hScoreFill').style.width=s+'%';
+}
+
+// ── CHANGE 1: /guest/generate-rsa-keys ──
+async function genRSA(){
+  const pw=document.getElementById('hybPw').value.trim(),pwc=document.getElementById('hybPwC').value.trim();
+  if(!pw){showToast('Enter a key password first',true);return;} if(pw!==pwc){showToast('Key passwords do not match',true);return;}
+  const btn=document.getElementById('kgBtn');btn.disabled=true;btn.classList.add('loading');document.getElementById('kgTxt').textContent='Generating...';
+  rsaPub=null;document.getElementById('kReadyPill').classList.remove('show');
+  try{
+    const res=await fetch('/guest/generate-rsa-keys',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+    if(!res.ok)throw new Error((await res.json().catch(()=>({}))).error||'Key gen failed');
+    const data=await res.json(); rsaPub=data.public_key; rsaPrivBlob=new Blob([data.private_key],{type:'application/x-pem-file'});
+    trigDL(rsaPrivBlob,'private_key.pem'); document.getElementById('kReadyPill').classList.add('show'); showToast('Key pair generated! Private key downloaded.');
+  }catch(e){showErr('encErrBox','encErrMsg',e.message||'Key generation failed.');rsaPub=null;}
+  finally{btn.disabled=false;btn.classList.remove('loading');document.getElementById('kgTxt').textContent='Regenerate RSA Key Pair';}
+}
+function pkSel(inp){if(inp.files[0]){document.getElementById('pkFn').textContent='✓ '+inp.files[0].name;document.getElementById('pkLbl').textContent=inp.files[0].name;}}
+
+function setEP(pct,lbl,sid){
+  document.getElementById('encProgBar').style.width=pct+'%'; document.getElementById('encProgPct').textContent=pct+'%'; document.getElementById('encProgLbl').textContent=lbl;
+  if(sid){const idx=EPS.indexOf(sid);EPS.forEach((id,i)=>{document.getElementById(id).className='enc-prog-step'+(i<idx?' done':i===idx?' active':'');});}
+  document.getElementById('encTimeEst').textContent='Elapsed: '+((Date.now()-eStartT)/1000).toFixed(1)+'s';
+}
+function setDP(pct,lbl,sid){
+  document.getElementById('decProgBar').style.width=pct+'%'; document.getElementById('decProgPct').textContent=pct+'%'; document.getElementById('decProgLbl').textContent=lbl;
+  if(sid){const idx=DPS.indexOf(sid);DPS.forEach((id,i)=>{document.getElementById(id).className='enc-prog-step b'+(i<idx?' done':i===idx?' active':'');});}
+  document.getElementById('decTimeEst').textContent='Elapsed: '+((Date.now()-dStartT)/1000).toFixed(1)+'s';
+}
+
+// ── CHANGE 2: /guest/encrypt-file ──
+async function startEnc(){
+  hideErr('encErrBox');
+  if(!eFile){showToast('Please select a file first',true);return;}
+  const algo=document.getElementById('eAlgoVal').value;
+  if(algo==='HYBRID'){const pw=document.getElementById('hybPw').value.trim(),pwc=document.getElementById('hybPwC').value.trim();if(!pw){showToast('Enter a key password',true);return;}if(pw!==pwc){showToast('Key passwords do not match',true);return;}if(!rsaPub){showToast('Generate RSA key pair first',true);return;}}
+  else{const pw=document.getElementById('encPw').value,pwc=document.getElementById('encPwC').value;if(!pw){showToast('Enter a password',true);return;}if(pw!==pwc){showToast('Passwords do not match',true);return;}}
+  const btn=document.getElementById('encBtn'); btn.disabled=true;
+  eBlob=null; document.getElementById('encResultBox').classList.remove('show');
+  document.getElementById('encProgWrap').classList.add('show'); document.getElementById('encIdle').style.display='none';
+  EPS.forEach(id=>document.getElementById(id).className='enc-prog-step'); eStartT=Date.now(); setEP(10,'Uploading file...','ep1');
+  const fd=new FormData(); fd.append('file',eFile); fd.append('algorithm',algo);
+  if(algo==='HYBRID'){fd.append('public_key',rsaPub);fd.append('password',document.getElementById('hybPw').value);}
+  else fd.append('password',document.getElementById('encPw').value);
+  setEP(30,'Sending to server...','ep2');
+  try{
+    setEP(55,'Encrypting on server...','ep3'); const res=await fetch('/guest/encrypt-file',{method:'POST',body:fd}); setEP(80,'Finalizing...','ep4');
+    if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e.error||'Server error '+res.status);}
+    const cd=res.headers.get('Content-Disposition')||''; let fn=eFile.name+'.enc'; const m=cd.match(/filename[^;=\n]*=(['"]*)(.*?)\1(?:[;\n]|$)/i);if(m&&m[2])fn=m[2].trim();
+    eBlob=await res.blob(); eFn=fn; setEP(100,'Encryption complete!','ep5'); document.getElementById('ep5').className='enc-prog-step done';
+    const t=((Date.now()-eStartT)/1000).toFixed(2);
+    document.getElementById('rOrig').textContent=eFile.name; document.getElementById('rEnc').textContent=fn;
+    document.getElementById('rAlgo').textContent=document.getElementById('eAlgoDisplay').value; document.getElementById('rTime').textContent=t+'s';
+    document.getElementById('encResSub').textContent='Encrypted with '+document.getElementById('eAlgoDisplay').value+' in '+t+'s';
+    document.getElementById('encResultBox').classList.add('show'); showToast('File encrypted! Click Download.');
+  }catch(e){document.getElementById('encProgWrap').classList.remove('show');document.getElementById('encIdle').style.display='block';showErr('encErrBox','encErrMsg',e.message||'Encryption failed.');}
+  finally{btn.disabled=false;}
+}
+
+// ── CHANGE 3: /guest/decrypt ──
+async function startDec(){
+  hideErr('decErrBox');
+  if(!dFile){showToast('Please select a file first',true);return;}
+  const algo=document.getElementById('dAlgoVal').value;
+  if(algo==='HYBRID'){if(!document.getElementById('pkIn').files[0]){showToast('Upload your private key (.pem)',true);return;}if(!document.getElementById('pkPw').value.trim()){const f=document.getElementById('pkPw');f.classList.add('shake');setTimeout(()=>f.classList.remove('shake'),400);showToast('Enter the key password',true);return;}}
+  else{if(!document.getElementById('decPw').value){const f=document.getElementById('decPw');f.classList.add('shake');setTimeout(()=>f.classList.remove('shake'),400);showToast('Enter decryption password',true);return;}}
+  const btn=document.getElementById('decBtn'); btn.disabled=true;
+  dBlob=null; document.getElementById('decResultBox').classList.remove('show');
+  document.getElementById('decProgWrap').classList.add('show'); document.getElementById('decIdle').style.display='none';
+  DPS.forEach(id=>document.getElementById(id).className='enc-prog-step b'); dStartT=Date.now(); setDP(10,'Verifying file...','dp1');
+  const fd=new FormData(); fd.append('file',dFile); fd.append('algorithm',algo);
+  if(algo==='HYBRID'){fd.append('private_key',document.getElementById('pkIn').files[0]);fd.append('password',document.getElementById('pkPw').value.trim());}
+  else fd.append('password',document.getElementById('decPw').value);
+  const steps=[{pct:30,lbl:'Deriving key...',s:'dp2',d:300},{pct:55,lbl:'Decrypting data...',s:'dp3',d:700},{pct:80,lbl:'Checking integrity...',s:'dp4',d:1100}];
+  steps.forEach(s=>setTimeout(()=>{if(btn.disabled)setDP(s.pct,s.lbl,s.s);},s.d));
+  try{
+    const res=await fetch('/guest/decrypt',{method:'POST',body:fd});
+    if(!res.ok){const raw=await res.text();let msg='Decryption failed ('+res.status+')';try{const d=JSON.parse(raw);msg=d.error||d.message||msg;}catch(_){}throw new Error(msg);}
+    const cd=res.headers.get('Content-Disposition')||''; let fn=dFile.name.replace(/\.(enc|aes|bin|sec)$/i,''); const m=cd.match(/filename[^;=\n]*=(['"]*)(.*?)\1(?:[;\n]|$)/i);if(m&&m[2])fn=m[2].trim();
+    dBlob=await res.blob(); dFn=fn; setDP(100,'Decryption complete!','dp5'); document.getElementById('dp5').className='enc-prog-step b done';
+    const t=((Date.now()-dStartT)/1000).toFixed(2);
+    document.getElementById('dRE').textContent=dFile.name; document.getElementById('dRD').textContent=fn;
+    document.getElementById('dRA').textContent=AD[algo]||algo; document.getElementById('dRT').textContent=t+'s';
+    document.getElementById('decResSub').textContent='Decrypted in '+t+'s';
+    document.getElementById('decResultBox').classList.add('show'); showToast('File decrypted successfully!');
+  }catch(e){document.getElementById('decProgWrap').classList.remove('show');document.getElementById('decIdle').style.display='block';showErr('decErrBox','decErrMsg',e.message||'Decryption failed.');}
+  finally{btn.disabled=false;}
+}
+
+function decAgain(){
+  dFile=null;dBlob=null;['decFIn','pkIn'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('decPw').value='';document.getElementById('pkPw').value='';
+  document.getElementById('pkFn').textContent='';document.getElementById('pkLbl').textContent='Click to upload private key (.pem)';
+  document.getElementById('decPill').classList.remove('show');document.getElementById('decResultBox').classList.remove('show');
+  document.getElementById('decProgWrap').classList.remove('show');document.getElementById('decIdle').style.display='block';
+  document.getElementById('dAlgoPH').style.display='flex';document.getElementById('dAlgoWrapOuter').style.display='none';
+  document.getElementById('detectBadge').classList.remove('show');
+  DPS.forEach(id=>document.getElementById(id).className='enc-prog-step b');
+  document.getElementById('decProgBar').style.width='0%';document.getElementById('decProgPct').textContent='0%';
+  hideErr('decErrBox');
+}
+</script>
+</body>
+</html>

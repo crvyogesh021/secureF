@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Login - secureF</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&display=swap" rel="stylesheet">
+
+<style>
+*{ margin:0; padding:0; box-sizing:border-box; font-family:'Poppins',sans-serif; }
+
+body{
+  color:#fff; margin:0; min-height:100vh;
+  background: linear-gradient(rgba(0,0,0,0.77), rgba(0,0,0,0.77)), url("/static/bb.jpg");
+  background-size:cover; background-position:center; background-repeat:no-repeat;
+}
+
+/* ===== NAVBAR ===== */
+.navbar {
+  height: 65px;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 30px;
+  color: #fff;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%;
+  z-index: 1000;
+  transition: transform 0.35s ease, background 0.35s ease;
+}
+.navbar.hide { transform: translateY(-100%); }
+.navbar.scrolled {
+  background: rgba(0,0,0,0.35);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(46,204,113,0.12);
+}
+
+.brand {
+  font-size: 25px;
+  font-weight: 700;
+  color: #2ecc71;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 2px;
+  text-decoration: none;
+}
+
+.nav-center { display: flex; gap: 4px; }
+.nav-center a {
+  font-family: 'Montserrat', sans-serif;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 400;
+  padding: 8px 14px;
+  border-radius: 8px;
+  transition: 0.25s;
+  font-size: 15px;
+  position: relative;
+}
+.nav-center a::after {
+  content: '';
+  position: absolute;
+  bottom: 4px; left: 50%;
+  transform: translateX(-50%);
+  width: 0; height: 2px;
+  background: #2ecc71;
+  border-radius: 2px;
+  transition: width 0.3s;
+}
+.nav-center a:hover::after { width: 60%; }
+.nav-center a:hover { color: #2ecc71; }
+
+.nav-right { display: flex; gap: 12px; align-items: center; }
+.nav-right a {
+  font-family: 'Montserrat', sans-serif;
+  color: #f8f7f7;
+  text-decoration: none;
+  font-weight: 400;
+  padding: 8px 12px;
+  border-radius: 8px;
+  transition: 0.2s;
+  font-size: 14px;
+}
+.nav-right a:hover { background: rgba(255,255,255,0.12); }
+
+.login-btn {
+  padding: 8px 22px;
+  border-radius: 20px;
+  font-size: 14px;
+  background: transparent;
+  color: #fff;
+  border: 2px solid #2ecc71;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: 0.4s;
+  font-weight: 500;
+  font-family: 'Montserrat', sans-serif;
+  text-decoration: none;
+}
+.login-btn::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 100%;
+  background: #2ecc71;
+  transition: 0.4s;
+  z-index: -1;
+}
+.login-btn:hover::before { left: 0; }
+.login-btn:hover { color: #000; transform: scale(1.05); }
+
+/* ===== PAGE LAYOUT ===== */
+.container {
+  width: 100%; min-height: 100vh;
+  display: flex; justify-content: center; align-items: center;
+  padding: 80px 20px 40px;
+}
+
+.login-wrapper {
+  display: flex;
+  gap: 60px;
+  width: 100%;
+  max-width: 900px;
+  align-items: center;
+}
+
+/* LEFT PANEL */
+.login-left {
+  flex: 1;
+  padding-top: 10px;
+}
+
+.login-left h1 {
+  font-size: 42px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  line-height: 1.15;
+}
+
+.login-left h1 span {
+  color: #2ecc71;
+}
+
+.divider {
+  width: 40px;
+  height: 2px;
+  background: #2ecc71;
+  margin: 18px 0 22px;
+}
+
+.login-left p {
+  color: #aaa;
+  font-size: 14px;
+  line-height: 1.7;
+  margin-bottom: 35px;
+  max-width: 340px;
+}
+
+.feature-item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 16px;
+}
+
+.feature-icon {
+  width: 38px; height: 38px;
+  background: rgba(46,204,113,0.1);
+  border: 1px solid rgba(46,204,113,0.25);
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+
+.feature-text {
+  font-size: 13.5px;
+  color: #ccc;
+}
+
+/* RIGHT FORM */
+.form-box {
+  flex: 1.1;
+}
+
+.form-head {
+  margin-bottom: 28px;
+}
+
+.form-head h2 {
+  font-size: 28px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.form-head p {
+  font-size: 13px;
+  color: #aaa;
+}
+
+.form-head p a {
+  color: #2ecc71;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.form-head p a:hover { text-decoration: underline; }
+
+.input-box {
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.input-box label {
+  display: block;
+  font-size: 12px;
+  color: #888;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.input-box input {
+  width: 100%;
+  padding: 12px;
+  background: rgba(0,0,0,0.6);
+  border: 1px solid #333;
+  border-radius: 6px;
+  color: white;
+  font-family: 'Poppins', sans-serif;
+  font-size: 14px;
+  transition: border-color 0.25s;
+  outline: none;
+}
+
+.input-box input::placeholder { color: #666; }
+.input-box input:focus { border-color: #2ecc71; }
+
+.password-wrapper { position: relative; }
+.password-wrapper input { padding-right: 44px; }
+
+.eye-btn {
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #666;
+  padding: 0;
+  line-height: 1;
+  transition: color 0.2s;
+}
+.eye-btn:hover { color: #2ecc71; }
+
+.forgot-link {
+  display: block;
+  text-align: right;
+  font-size: 12px;
+  color: #2ecc71;
+  text-decoration: none;
+  margin-top: -8px;
+  margin-bottom: 20px;
+  transition: opacity 0.2s;
+}
+.forgot-link:hover { opacity: 0.75; }
+
+.submit-btn {
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(90deg, #2ecc71, #1c7842);
+  border: none;
+  border-radius: 6px;
+  color: white;
+  font-size: 16px;
+  font-family: 'Poppins', sans-serif;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: opacity 0.25s, transform 0.2s;
+  font-weight: 500;
+}
+.submit-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+.submit-btn:active { transform: translateY(0); }
+
+/* Error */
+.error-msg {
+  margin-top: 14px;
+  padding: 11px 14px;
+  background: rgba(231,76,60,0.12);
+  border: 1px solid rgba(231,76,60,0.4);
+  border-radius: 6px;
+  color: #ff6b6b;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+/* Divider with OR */
+.or-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+  color: #555;
+  font-size: 12px;
+}
+.or-divider::before,
+.or-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #333;
+}
+
+/* Guest link */
+.guest-link {
+  display: block;
+  text-align: center;
+  font-size: 13px;
+  color: #888;
+  margin-top: 16px;
+}
+.guest-link a {
+  color: #aaa;
+  text-decoration: underline;
+  transition: color 0.2s;
+}
+.guest-link a:hover { color: #fff; }
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<div class="navbar" id="navbar">
+  <a href="/" style="text-decoration:none;"><div class="brand">secureF</div></a>
+  <div class="nav-center">
+    <a href="/">Home</a>
+    <a href="/dashboard">Dashboard</a>
+    <a href="/about">About</a>
+    <a href="/contact">Contact</a>
+  </div>
+  <div class="nav-right">
+    <a href="/login" class="login-btn">Sign in</a>
+    <a href="/logout">Logout</a>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="container">
+  <div class="login-wrapper">
+
+    <!-- LEFT: Info panel -->
+    <div class="login-left">
+      <h1>Welcome<br>back to <span>secureF</span></h1>
+      <div class="divider"></div>
+      <p>Your secure file management platform. Sign in to access your encrypted files and dashboard.</p>
+
+      <div class="feature-item">
+        <div class="feature-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="none" stroke="#2ecc71" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <div class="feature-text">End-to-end encrypted storage</div>
+      </div>
+
+      <div class="feature-item">
+        <div class="feature-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="none" stroke="#2ecc71" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <div class="feature-text">Military-grade file protection</div>
+      </div>
+
+      <div class="feature-item">
+        <div class="feature-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="none" stroke="#2ecc71" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div class="feature-text">Access your files anytime, anywhere</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Form -->
+    <div class="form-box">
+      <div class="form-head">
+        <h2>Sign In</h2>
+        <p>New user? <a href="/register">Create an account</a></p>
+      </div>
+
+      <form action="/login" method="POST" id="loginForm">
+
+        <div class="input-box">
+          <label>Username</label>
+          <input type="text" name="username" placeholder="Enter your username" required>
+        </div>
+
+        <div class="input-box">
+          <label>Password</label>
+          <div class="password-wrapper">
+            <input type="password" id="password" name="password" placeholder="Enter your password" required>
+            <button class="eye-btn" type="button" onclick="togglePassword('password', this)">
+              <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!--<a href="/forgot-password" class="forgot-link">Forgot password?</a>-->
+
+        <button class="submit-btn" type="submit">
+          <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          Sign In
+        </button>
+
+        {% if error %}
+        <div class="error-msg">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          {{ error }}
+        </div>
+        {% endif %}
+
+      </form>
+
+      <div class="or-divider">or</div>
+      <p class="guest-link">Don't have an account? <a href="/register">Register here</a></p>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const eyeOpen = `<svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const eyeOff  = `<svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/></svg>`;
+
+function togglePassword(id, btn) {
+  const input = document.getElementById(id);
+  if (input.type === 'password') { input.type = 'text'; btn.innerHTML = eyeOff; }
+  else { input.type = 'password'; btn.innerHTML = eyeOpen; }
+}
+
+/* Navbar scroll */
+const navbar = document.getElementById('navbar');
+let lastScroll = 0;
+window.addEventListener('scroll', () => {
+  const cur = window.pageYOffset;
+  navbar.classList.toggle('scrolled', cur > 60);
+  navbar.classList.toggle('hide', cur > lastScroll && cur > 120);
+  lastScroll = cur;
+});
+
+/* Submit loading state */
+document.getElementById('loginForm').addEventListener('submit', function() {
+  const btn = this.querySelector('.submit-btn');
+  btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="animation:spin 1s linear infinite"><circle cx="12" cy="12" r="10" stroke-opacity=".3"/><path d="M12 2a10 10 0 0 1 10 10"/></svg> Signing in...`;
+  btn.disabled = true;
+  btn.style.opacity = '0.75';
+});
+</script>
+
+<style>
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+</style>
+
+</body>
+</html>

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Contact - secureF</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&display=swap" rel="stylesheet">
+
+<style>
+*{ margin:0; padding:0; box-sizing:border-box; font-family:'Poppins',sans-serif; }
+
+body{
+  color:#fff; margin:0; min-height:100vh;
+  background: linear-gradient(rgba(0,0,0,0.77), rgba(0,0,0,0.77)), url("/static/bb.jpg");
+  background-size:cover; background-position:center; background-repeat:no-repeat;
+}
+
+/* ===== NAVBAR ===== */
+.navbar {
+  height: 65px;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 30px;
+  color: #fff;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%;
+  z-index: 1000;
+  transition: transform 0.35s ease, background 0.35s ease;
+}
+.navbar.hide { transform: translateY(-100%); }
+.navbar.scrolled {
+  background: rgba(0,0,0,0.35);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(46,204,113,0.12);
+}
+
+.brand {
+  font-size: 25px;
+  font-weight: 700;
+  color: #2ecc71;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 2px;
+  text-decoration: none;
+}
+
+.nav-center { display: flex; gap: 4px; }
+.nav-center a {
+  font-family: 'Montserrat', sans-serif;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 400;
+  padding: 8px 14px;
+  border-radius: 8px;
+  transition: 0.25s;
+  font-size: 15px;
+  position: relative;
+}
+.nav-center a::after {
+  content: '';
+  position: absolute;
+  bottom: 4px; left: 50%;
+  transform: translateX(-50%);
+  width: 0; height: 2px;
+  background: #2ecc71;
+  border-radius: 2px;
+  transition: width 0.3s;
+}
+.nav-center a:hover::after { width: 60%; }
+.nav-center a:hover { color: #2ecc71; }
+.nav-center a.active { color: #2ecc71; }
+.nav-center a.active::after { width: 60%; }
+
+.nav-right { display: flex; gap: 12px; align-items: center; }
+.nav-right a {
+  font-family: 'Montserrat', sans-serif;
+  color: #f8f7f7;
+  text-decoration: none;
+  font-weight: 400;
+  padding: 8px 12px;
+  border-radius: 8px;
+  transition: 0.2s;
+  font-size: 14px;
+}
+.nav-right a:hover { background: rgba(255,255,255,0.12); }
+
+.login-btn {
+  padding: 8px 22px;
+  border-radius: 20px;
+  font-size: 14px;
+  background: transparent;
+  color: #fff;
+  border: 2px solid #2ecc71;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: 0.4s;
+  font-weight: 500;
+  font-family: 'Montserrat', sans-serif;
+  text-decoration: none;
+}
+.login-btn::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 100%;
+  background: #2ecc71;
+  transition: 0.4s;
+  z-index: -1;
+}
+.login-btn:hover::before { left: 0; }
+.login-btn:hover { color: #000; transform: scale(1.05); }
+
+/* ===== PAGE ===== */
+.container {
+  width: 100%; min-height: 100vh;
+  display: flex; justify-content: center; align-items: center;
+  padding: 80px 20px 40px;
+}
+
+.contact-wrapper {
+  display: flex;
+  gap: 50px;
+  width: 100%;
+  max-width: 900px;
+  align-items: flex-start;
+}
+
+/* LEFT INFO */
+.contact-info { flex: 1; padding-top: 10px; }
+.contact-info h1 { font-size: 40px; margin-bottom: 8px; }
+.contact-info p { color: #aaa; margin-bottom: 35px; line-height: 1.6; }
+
+.info-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.info-icon {
+  width: 44px; height: 44px;
+  background: rgba(46,204,113,0.12);
+  border: 1px solid rgba(46,204,113,0.3);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.info-text label { display: block; font-size: 11px; color: #888; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 1px; }
+.info-text span { font-size: 14px; color: #ddd; }
+
+.divider { width: 40px; height: 2px; background: #2ecc71; margin-bottom: 30px; }
+
+/* RIGHT FORM */
+.form-box { flex: 1.1; }
+
+.form-row { display: flex; gap: 15px; }
+
+.input-box { width: 100%; margin-bottom: 15px; }
+.input-box label {
+  display: block;
+  font-size: 12px;
+  color: #888;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+.input-box input,
+.input-box textarea,
+.input-box select {
+  width: 100%;
+  padding: 12px;
+  background: rgba(0,0,0,0.6);
+  border: 1px solid #333;
+  border-radius: 6px;
+  color: white;
+  font-family: 'Poppins', sans-serif;
+  font-size: 14px;
+  transition: border-color 0.25s;
+  outline: none;
+  resize: none;
+}
+.input-box input::placeholder,
+.input-box textarea::placeholder { color: #666; }
+.input-box input:focus,
+.input-box textarea:focus,
+.input-box select:focus { border-color: #2ecc71; }
+.input-box select option { background: #111; }
+.input-box textarea { height: 120px; }
+
+.char-count {
+  font-size: 11px;
+  color: #666;
+  text-align: right;
+  margin-top: 4px;
+}
+
+.submit-btn {
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(90deg, #2ecc71, #1c7842);
+  border: none;
+  border-radius: 6px;
+  color: white;
+  font-size: 16px;
+  font-family: 'Poppins', sans-serif;
+  cursor: pointer;
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: opacity 0.25s, transform 0.2s;
+}
+.submit-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+.submit-btn:active { transform: translateY(0); }
+
+/* Toast — success (green) */
+.toast {
+  position: fixed;
+  bottom: 30px; right: 30px;
+  background: #1c7842;
+  color: #fff;
+  padding: 14px 22px;
+  border-radius: 8px;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: translateY(80px);
+  opacity: 0;
+  transition: all 0.4s ease;
+  z-index: 9999;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+/* Toast — error (red) */
+.toast.error { background: #c0392b; }
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<div class="navbar" id="navbar">
+  <a href="/" style="text-decoration:none;"><div class="brand">secureF</div></a>
+  <div class="nav-center">
+    <a href="/">Home</a>
+    <a href="/dashboard">Dashboard</a>
+    <a href="/about">About</a>
+    <a href="/contact" class="active">Contact</a>
+  </div>
+  <div class="nav-right">
+    <a href="/login" class="login-btn">Sign in</a>
+    <a href="/logout">Logout</a>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="container">
+  <div class="contact-wrapper">
+
+    <!-- LEFT: Info -->
+    <div class="contact-info">
+      <h1>Contact Us</h1>
+      <div class="divider"></div>
+      <p>Have a question or need help?</p>
+
+      <div class="info-item">
+        <div class="info-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="#2ecc71" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        </div>
+        <div class="info-text">
+          <label>Email</label>
+          <span>support@securef.io</span>
+        </div>
+      </div>
+
+      <div class="info-item">
+        <div class="info-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="#2ecc71" stroke-width="2" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.39 2 2 0 0 1 3.6 1.21h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.91a16 16 0 0 0 6 6l.91-.91a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        </div>
+        <div class="info-text">
+          <label>Phone</label>
+          <span>+91 XXXXXXXX</span>
+        </div>
+      </div>
+
+      <div class="info-item">
+        <div class="info-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="#2ecc71" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        </div>
+        <div class="info-text">
+          <label>Location</label>
+          <span>India</span>
+        </div>
+      </div>
+
+      <div class="info-item">
+        <div class="info-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="#2ecc71" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div class="info-text">
+          <label>Response Time</label>
+          <span>Within 12-24 hours</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Form -->
+    <div class="form-box">
+      <!-- ===== REAL FLASK POST — no e.preventDefault() ===== -->
+      <form action="/contact" method="POST" id="contactForm">
+
+        <div class="form-row">
+          <div class="input-box">
+            <label>First Name</label>
+            <input type="text" name="first_name" placeholder="Rahul" required>
+          </div>
+          <div class="input-box">
+            <label>Last Name</label>
+            <input type="text" name="last_name" placeholder="Sharma">
+          </div>
+        </div>
+
+        <div class="input-box">
+          <label>Email Address</label>
+          <input type="email" name="email" placeholder="rahul@example.com" required>
+        </div>
+
+        <div class="input-box">
+          <label>Subject</label>
+          <select name="subject">
+            <option value="" disabled selected>-- Choose a topic --</option>
+            <option value="general">General Inquiry</option>
+            <option value="support">Technical Support</option>
+            <option value="billing">Billing &amp; Payments</option>
+            <option value="security">Security Issue</option>
+            <option value="feedback">Feedback</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+
+        <div class="input-box">
+          <label>Message</label>
+          <textarea name="message" id="msgArea" placeholder="Apna message yahan likhein..." maxlength="500" required></textarea>
+          <div class="char-count"><span id="charNum">0</span> / 500</div>
+        </div>
+
+        <button class="submit-btn" type="submit">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          Send Message
+        </button>
+
+      </form>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== SUCCESS TOAST (Flask se aaya) ===== -->
+{% if success %}
+<div class="toast show" id="toast">
+  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+  Message sent successfully!
+</div>
+<script>
+  setTimeout(() => document.getElementById('toast').classList.remove('show'), 3500);
+</script>
+{% endif %}
+
+<!-- ===== ERROR TOAST (Flask se aaya) ===== -->
+{% if error %}
+<div class="toast error show" id="toast">
+  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  {{ error }}
+</div>
+<script>
+  setTimeout(() => document.getElementById('toast').classList.remove('show'), 4000);
+</script>
+{% endif %}
+
+<script>
+/* Navbar scroll */
+const navbar = document.getElementById('navbar');
+let lastScroll = 0;
+window.addEventListener('scroll', () => {
+  const cur = window.pageYOffset;
+  navbar.classList.toggle('scrolled', cur > 60);
+  navbar.classList.toggle('hide', cur > lastScroll && cur > 120);
+  lastScroll = cur;
+});
+
+/* Char counter */
+const msgArea = document.getElementById('msgArea');
+const charNum = document.getElementById('charNum');
+msgArea.addEventListener('input', () => { charNum.textContent = msgArea.value.length; });
+
+/* Submit button loading state */
+document.getElementById('contactForm').addEventListener('submit', function() {
+  const btn = this.querySelector('.submit-btn');
+  btn.innerHTML = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="animation:spin 1s linear infinite">
+      <circle cx="12" cy="12" r="10" stroke-opacity=".3"/>
+      <path d="M12 2a10 10 0 0 1 10 10" />
+    </svg>
+    Sending...`;
+  btn.disabled = true;
+  btn.style.opacity = '0.75';
+});
+</script>
+
+<style>
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+</style>
+
+</body>
+</html>

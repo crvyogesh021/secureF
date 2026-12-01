@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureF — Encrypt File</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Orbitron:wght@400;600;800&family=Montserrat:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0f0a;
+  --white: #111a11;
+  --border: #1e2e1e;
+  --text: #ffffff;
+  --muted: #9ab8a8;
+  --accent: #00c853;
+  --accent-light: rgba(0,200,83,0.12);
+  --green: #00e676;
+  --green-light: rgba(0,230,118,0.12);
+  --red: #ff5252;
+  --red-light: rgba(255,82,82,0.12);
+  --blue: #40c4ff;
+  --blue-light: rgba(64,196,255,0.12);
+  --orange: #ffab40;
+  --sidebar-width: 220px;
+}
+body.light {
+  --bg: #f0faf4; --white: #ffffff; --border: #d0e8d8; --text: #0f2318;
+  --muted: #4a7a60; --accent: #00a846; --accent-light: rgba(0,168,70,0.1);
+  --green: #00a846; --green-light: rgba(0,168,70,0.1);
+  --red: #d32f2f; --red-light: rgba(211,47,47,0.1);
+  --blue: #0d47a1; --blue-light: rgba(13,71,161,0.1);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+
+@keyframes gradientShift {
+  0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%}
+}
+@keyframes spinAnim { to { transform: rotate(360deg); } }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+@keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  color: var(--text); min-height: 100vh; overflow-x: hidden;
+  background: linear-gradient(-45deg, #020d18, #041a2e, #052e2a, #061f3a, #031520, #073028, #0a1a35, #021810);
+  background-size: 400% 400%;
+  animation: gradientShift 12s ease infinite;
+  transition: color 0.3s;
+}
+body.light {
+  background: linear-gradient(-45deg, #e0f7f4, #ddeeff, #d0f0e8, #e8f4ff, #cff4ef, #e0eeff);
+  background-size: 400% 400%;
+  animation: gradientShift 12s ease infinite;
+}
+
+nav {
+  height: 65px; background: transparent; border-bottom: none;
+  display: flex; align-items: center; padding: 0 30px;
+  position: fixed; top: 0; left: 0; width: 100%; z-index: 1000;
+  transition: transform 0.3s ease, background 0.3s ease;
+}
+nav.scrolled {
+  background: rgba(5,15,5,0.7); backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(0,200,83,0.15);
+}
+body.light nav.scrolled { background: rgba(240,255,244,0.88); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(0,168,70,0.2); }
+
+.brand { display:flex; align-items:center; gap:10px; text-decoration:none; }
+.brand-name { font-size:24px; font-weight:700; color:#2ecc71; font-family:'Orbitron',sans-serif; letter-spacing:2px; }
+.nav-right { display:flex; align-items:center; gap:10px; margin-left:auto; }
+
+.avatar { width:34px; height:34px; background:#2ecc71; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#000; font-size:13px; font-weight:700; cursor:pointer; transition:0.2s; }
+.avatar:hover { transform:scale(1.08); box-shadow:0 0 0 3px rgba(46,204,113,0.3); }
+.profile-wrap { position:relative; }
+.profile-dropdown { position:absolute; top:calc(100% + 10px); right:0; background:var(--white); border:1px solid var(--border); border-radius:14px; min-width:200px; box-shadow:0 12px 32px rgba(0,0,0,0.25); opacity:0; transform:translateY(-8px) scale(0.97); pointer-events:none; transition:0.2s; z-index:999; overflow:hidden; }
+.profile-dropdown.open { opacity:1; transform:translateY(0) scale(1); pointer-events:all; }
+.dropdown-header { display:flex; align-items:center; gap:12px; padding:14px 16px; }
+.avatar-lg { width:38px; height:38px; background:#2ecc71; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#000; font-size:14px; font-weight:700; }
+.d-name { font-size:13px; font-weight:700; color:var(--text); }
+.d-role { font-size:11px; color:var(--muted); margin-top:1px; }
+.dropdown-divider { height:1px; background:var(--border); }
+.dropdown-item { display:flex; align-items:center; gap:10px; padding:11px 16px; font-size:13px; color:var(--text); cursor:pointer; transition:background 0.15s; text-decoration:none; }
+.dropdown-item i { width:16px; text-align:center; color:var(--muted); font-size:14px; }
+.dropdown-item:hover { background:var(--bg); }
+.dropdown-item:hover i { color:var(--accent); }
+.logout-item { color:var(--red) !important; }
+.logout-item i { color:var(--red) !important; }
+.logout-item:hover { background:var(--red-light) !important; }
+
+.sidebar {
+  position: fixed; top: 65px; left: 0;
+  width: var(--sidebar-width); height: calc(100vh - 65px);
+  background: rgba(10, 20, 10, 0.75); backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; padding: 14px 0;
+  z-index: 900; overflow: hidden; overflow-y: auto;
+}
+body.light .sidebar { background: rgba(240,255,244,0.92); }
+.sidebar-section-label { font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1.2px; padding:18px 0 6px 16px; }
+.sidebar-item { display:flex; align-items:center; gap:11px; padding:10px 0 10px 15px; font-size:13.5px; font-weight:500; color:var(--muted); cursor:pointer; border-radius:0 24px 24px 0; margin-right:10px; transition:background 0.18s,color 0.18s; text-decoration:none; position:relative; }
+.sidebar-item i { width:22px; text-align:center; font-size:15px; flex-shrink:0; }
+.sidebar-item:hover { background:var(--accent-light); color:var(--text); }
+.sidebar-item:hover i { color:var(--accent); }
+.sidebar-item.active { background:var(--accent-light); color:var(--accent); font-weight:700; }
+.sidebar-item.active i { color:var(--accent); }
+.sidebar-item.active::before { content:''; position:absolute; left:0; top:20%; bottom:20%; width:3px; border-radius:0 3px 3px 0; background:var(--accent); }
+.sidebar-badge { margin-left:auto; font-size:10px; font-weight:700; background:var(--accent-light); color:var(--accent); padding:2px 7px; border-radius:10px; flex-shrink:0; }
+.sidebar-badge.red { background:var(--red-light); color:var(--red); }
+.sidebar-divider { height:1px; background:var(--border); margin:8px 12px; }
+.sidebar-bottom { margin-top:auto; padding-top:10px; border-top:1px solid var(--border); }
+
+.page { padding: 90px 32px 28px; margin-left: var(--sidebar-width); min-height: 100vh; animation: fadeUp 0.5s ease both; box-sizing: border-box; }
+.enc-page-wrap { display:grid; grid-template-columns:1fr 380px; gap:20px; align-items:start; }
+.enc-panel { background:var(--white); border:1px solid var(--border); border-radius:16px; padding:24px; margin-bottom:18px; transition:background 0.3s,border-color 0.3s; }
+.enc-panel-title { font-size:13px; font-weight:800; color:var(--text); text-transform:uppercase; letter-spacing:.8px; display:flex; align-items:center; gap:8px; margin-bottom:18px; }
+.enc-panel-title i { color:var(--accent); font-size:14px; }
+
+.enc-dropzone { border:2px dashed var(--border); border-radius:12px; padding:36px 20px; text-align:center; cursor:pointer; background:var(--bg); transition:0.25s; position:relative; }
+.enc-dropzone:hover,.enc-dropzone.over { border-color:var(--accent); background:var(--accent-light); }
+.enc-dropzone input { display:none; }
+.enc-dropzone .dz-icon { font-size:38px; color:var(--accent); display:block; margin-bottom:12px; transition:transform 0.2s; }
+.enc-dropzone:hover .dz-icon { transform:translateY(-4px); }
+.enc-dropzone .dz-title { font-size:15px; font-weight:700; color:var(--text); margin-bottom:4px; }
+.enc-dropzone .dz-sub { font-size:12px; color:var(--muted); }
+.enc-dropzone .dz-sub b { color:var(--accent); }
+
+.enc-file-pill { display:none; align-items:center; gap:12px; background:var(--accent-light); border:1px solid var(--border); border-radius:10px; padding:10px 14px; margin-top:14px; }
+.enc-file-pill.show { display:flex; }
+.enc-file-pill i { color:var(--accent); font-size:20px; }
+.efp-name { font-size:13px; font-weight:700; color:var(--text); }
+.efp-size { font-size:11px; color:var(--muted); margin-top:2px; }
+.efp-rm { margin-left:auto; color:var(--muted); cursor:pointer; font-size:14px; transition:color 0.2s; }
+.efp-rm:hover { color:var(--red); }
+
+.enc-scan { display:flex; align-items:center; gap:8px; color:var(--green); font-size:12px; font-weight:700; margin-top:12px; padding:8px 12px; background:var(--green-light); border-radius:8px; border:1px solid rgba(0,230,118,0.2); }
+.enc-scan i { font-size:16px; }
+
+.enc-error-box { display:none; background:var(--red-light); border:1.5px solid var(--red); border-radius:12px; padding:14px 16px; margin-top:14px; color:var(--red); font-size:13px; font-weight:600; align-items:center; gap:10px; }
+.enc-error-box.show { display:flex; }
+
+.enc-progress-wrap { display:none; }
+.enc-progress-wrap.show { display:block; }
+.enc-prog-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.enc-prog-label { font-size:13px; font-weight:700; color:var(--text); display:flex; align-items:center; gap:8px; }
+.enc-prog-label .spin { width:14px; height:14px; border:2px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spinAnim 0.7s linear infinite; display:inline-block; }
+.enc-prog-pct { font-size:20px; font-weight:800; color:var(--accent); font-family:'Orbitron',sans-serif; }
+.enc-prog-bar-bg { height:10px; background:var(--border); border-radius:6px; overflow:hidden; margin-bottom:10px; }
+.enc-prog-bar-fill { height:100%; border-radius:6px; width:0%; background:linear-gradient(90deg,var(--accent),#00e676); transition:width 0.3s ease; }
+.enc-prog-steps { display:flex; justify-content:space-between; }
+.enc-prog-step { font-size:10px; color:var(--muted); font-weight:600; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.enc-prog-step .step-dot { width:8px; height:8px; border-radius:50%; background:var(--border); transition:background 0.3s; }
+.enc-prog-step.done .step-dot { background:var(--accent); }
+.enc-prog-step.active .step-dot { background:var(--accent); box-shadow:0 0 0 3px var(--accent-light); }
+.enc-prog-step.active { color:var(--accent); }
+.enc-time-est { font-size:11px; color:var(--muted); margin-top:8px; text-align:center; }
+
+.enc-result-box { display:none; }
+.enc-result-box.show { display:block; }
+.enc-result-success { background:var(--green-light); border:1.5px solid var(--green); border-radius:12px; padding:20px; }
+.enc-result-header { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+.enc-result-header i { font-size:24px; color:var(--green); }
+.enc-result-header .r-title { font-size:15px; font-weight:800; color:var(--text); }
+.enc-result-header .r-sub { font-size:12px; color:var(--muted); margin-top:2px; }
+.enc-result-details { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+.enc-detail-item { background:var(--bg); border-radius:8px; padding:10px 13px; border:1px solid var(--border); }
+.enc-detail-item .d-label { font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin-bottom:3px; }
+.enc-detail-item .d-value { font-size:13px; font-weight:700; color:var(--text); word-break:break-all; }
+.enc-detail-item .d-value.green { color:var(--green); }
+.enc-dl-btn { width:100%; padding:12px; border-radius:10px; border:none; background:var(--accent); color:#000; font-size:14px; font-weight:800; cursor:pointer; font-family:'Plus Jakarta Sans',sans-serif; display:flex; align-items:center; justify-content:center; gap:8px; transition:0.2s; }
+.enc-dl-btn:hover { opacity:0.85; transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,200,83,0.3); }
+
+.enc-submit-btn { width:100%; padding:13px; border-radius:11px; border:none; background:var(--accent); color:#000; font-size:15px; font-weight:800; cursor:pointer; font-family:'Plus Jakarta Sans',sans-serif; display:flex; align-items:center; justify-content:center; gap:9px; transition:0.25s; position:relative; overflow:hidden; }
+.enc-submit-btn::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.18),transparent); transform:translateX(-100%); transition:.5s; }
+.enc-submit-btn:hover::after { transform:translateX(100%); }
+.enc-submit-btn:hover { box-shadow:0 8px 24px rgba(0,200,83,0.4); transform:translateY(-2px); }
+.enc-submit-btn:disabled { opacity:0.45; cursor:not-allowed; transform:none; box-shadow:none; }
+
+.enc-settings-panel { position:sticky; top:90px; }
+.enc-label { display:block; font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.7px; margin-bottom:8px; }
+.enc-select, .enc-input-field { width:100%; padding:10px 13px; background:var(--bg); border:1.5px solid var(--border); border-radius:9px; font-size:13px; color:var(--text); font-family:'Plus Jakarta Sans',sans-serif; outline:none; transition:border-color 0.2s,box-shadow 0.2s; margin-bottom:16px; }
+.enc-select:focus,.enc-input-field:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-light); }
+
+.algo-dropdown-wrap { position:relative; margin-bottom:16px; }
+.algo-trigger { display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:11px; border:2px solid var(--accent); background:var(--accent-light); cursor:pointer; user-select:none; transition:box-shadow 0.2s; }
+.algo-trigger:hover { box-shadow:0 0 0 3px rgba(0,200,83,0.15); }
+.algo-trigger .at-icon { font-size:17px; color:var(--accent); flex-shrink:0; }
+.at-name  { font-size:13px; font-weight:700; color:var(--accent); }
+.at-desc  { font-size:10px; color:var(--muted); margin-top:2px; }
+.at-badge { margin-left:auto; font-size:10px; font-weight:700; padding:2px 8px; border-radius:20px; background:rgba(0,200,83,0.18); color:var(--accent); border:1px solid var(--accent); flex-shrink:0; }
+.at-chevron { margin-left:8px; font-size:12px; color:var(--muted); transition:transform 0.25s; flex-shrink:0; }
+.algo-dropdown-wrap.open .at-chevron { transform:rotate(180deg); }
+.algo-list { position:absolute; top:calc(100% + 6px); left:0; right:0; background:var(--white); border:1.5px solid var(--border); border-radius:12px; z-index:999; overflow:hidden; box-shadow:0 16px 40px rgba(0,0,0,0.4); opacity:0; transform:translateY(-8px) scale(0.98); pointer-events:none; transition:opacity 0.2s, transform 0.2s; }
+.algo-dropdown-wrap.open .algo-list { opacity:1; transform:translateY(0) scale(1); pointer-events:all; }
+.algo-option { display:flex; align-items:center; gap:12px; padding:12px 14px; cursor:pointer; transition:background 0.15s; border-bottom:1px solid var(--border); }
+.algo-option:last-child { border-bottom:none; }
+.algo-option:hover { background:var(--accent-light); }
+.algo-option.active { background:var(--accent-light); }
+.algo-option .ao-icon { font-size:17px; color:var(--muted); flex-shrink:0; transition:color 0.15s; }
+.algo-option:hover .ao-icon, .algo-option.active .ao-icon { color:var(--accent); }
+.ao-name { font-size:13px; font-weight:700; color:var(--text); }
+.ao-desc { font-size:10px; color:var(--muted); margin-top:2px; }
+.algo-option:hover .ao-name, .algo-option.active .ao-name { color:var(--accent); }
+.ao-badge { margin-left:auto; font-size:10px; font-weight:700; padding:2px 8px; border-radius:20px; background:var(--accent-light); color:var(--accent); flex-shrink:0; }
+.ao-check { margin-left:8px; color:var(--accent); font-size:13px; opacity:0; transition:opacity 0.15s; flex-shrink:0; }
+.algo-option.active .ao-check { opacity:1; }
+
+.enc-pw-wrap { position:relative; margin-bottom:8px; }
+.enc-pw-wrap .enc-input-field { margin-bottom:0; padding-right:42px; }
+.enc-pw-eye { position:absolute; right:13px; top:50%; transform:translateY(-50%); color:var(--muted); cursor:pointer; font-size:14px; transition:color 0.2s; }
+.enc-pw-eye:hover { color:var(--accent); }
+.enc-gen-btn { width:100%; padding:9px; border-radius:8px; border:1.5px solid var(--accent); background:transparent; color:var(--accent); font-size:12px; font-weight:700; cursor:pointer; font-family:'Plus Jakarta Sans',sans-serif; display:flex; align-items:center; justify-content:center; gap:7px; transition:0.2s; margin-bottom:16px; }
+.enc-gen-btn:hover { background:var(--accent); color:#000; }
+
+.str-bar { height:5px; border-radius:3px; background:var(--border); margin:8px 0 4px; overflow:hidden; }
+.str-fill { height:100%; border-radius:3px; width:0%; transition:width 0.4s,background 0.4s; }
+.str-text { font-size:11px; font-weight:700; margin-bottom:8px; min-height:14px; }
+.match-text { font-size:11px; font-weight:700; margin-top:6px; min-height:14px; }
+
+.sec-score-wrap { margin-bottom:0; }
+.sec-score-label { display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:6px; }
+.sec-score-label span:first-child { color:var(--muted); text-transform:uppercase; font-size:10px; letter-spacing:.6px; }
+.sec-score-val { color:var(--accent); }
+.sec-score-bar { height:7px; border-radius:4px; background:var(--border); overflow:hidden; }
+.sec-score-fill { height:100%; border-radius:4px; background:linear-gradient(90deg,var(--red),var(--orange),var(--accent)); transition:width 0.5s; }
+.sec-score-ticks { display:flex; justify-content:space-between; margin-top:4px; }
+.sec-score-ticks span { font-size:9px; color:var(--muted); }
+
+.rsa-right-panel { display:none; }
+.rsa-right-panel.show { display:block; }
+.key-gen-info-sm { display:flex; align-items:flex-start; gap:9px; padding:10px 13px; border-radius:9px; background:var(--blue-light); border:1px solid rgba(64,196,255,0.25); margin-bottom:14px; font-size:11px; color:var(--muted); line-height:1.6; }
+.key-gen-info-sm i { color:var(--blue); font-size:13px; margin-top:1px; flex-shrink:0; }
+.pw-wrap-r { position:relative; margin-bottom:0; }
+.pw-wrap-r .enc-input-field { margin-bottom:0; padding-right:42px; }
+.pw-eye-r { position:absolute; right:13px; top:50%; transform:translateY(-50%); color:var(--muted); cursor:pointer; font-size:14px; transition:color 0.2s; }
+.pw-eye-r:hover { color:var(--accent); }
+.key-gen-btn { width:100%; padding:11px 14px; border:1.5px solid var(--accent); border-radius:10px; background:transparent; color:var(--accent); font-size:13px; font-weight:700; font-family:'Plus Jakarta Sans',sans-serif; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition:0.2s; margin-bottom:12px; }
+.key-gen-btn:hover { background:var(--accent); color:#000; }
+.key-gen-btn:disabled { opacity:0.45; cursor:not-allowed; }
+.key-gen-btn .spin-sm { width:12px; height:12px; border:2px solid rgba(0,200,83,0.3); border-top-color:var(--accent); border-radius:50%; animation:spinAnim 0.7s linear infinite; display:none; }
+.key-gen-btn.loading .spin-sm { display:inline-block; }
+.key-gen-btn.loading .btn-icon { display:none; }
+.key-ready-pill { display:none; align-items:center; gap:8px; padding:9px 13px; border-radius:9px; background:var(--green-light); border:1px solid rgba(0,230,118,0.25); font-size:12px; font-weight:700; color:var(--green); margin-bottom:12px; }
+.key-ready-pill.show { display:flex; }
+.key-ready-pill i { font-size:14px; }
+.key-dl-btn { width:100%; padding:10px 14px; border:1.5px solid var(--blue); border-radius:10px; background:var(--blue-light); color:var(--blue); font-size:12px; font-weight:700; font-family:'Plus Jakarta Sans',sans-serif; cursor:pointer; display:none; align-items:center; justify-content:center; gap:8px; transition:0.2s; margin-bottom:0; }
+.key-dl-btn:hover { background:var(--blue); color:#fff; }
+.key-dl-btn.show { display:flex; }
+
+.toast { position:fixed; bottom:28px; right:28px; background:var(--white); border:1px solid var(--border); border-left:4px solid var(--accent); padding:12px 18px; border-radius:10px; font-size:13px; color:var(--text); box-shadow:0 8px 24px rgba(0,0,0,0.2); display:flex; align-items:center; gap:10px; transform:translateX(120%); transition:transform 0.4s ease; z-index:9999; }
+.toast.show { transform:translateX(0); }
+.toast i { color:var(--accent); }
+.toast.error { border-left-color:var(--red); }
+.toast.error i { color:var(--red); }
+
+.live-time { font-family:'Montserrat',monospace; font-size:13px; color:var(--muted); background:var(--white); border:1px solid var(--border); padding:6px 14px; border-radius:20px; display:flex; align-items:center; gap:7px; }
+.live-dot { width:7px; height:7px; background:var(--accent); border-radius:50%; animation:blink 1.5s infinite; }
+.page-topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; }
+.page-topbar h1 { font-size:22px; font-weight:700; color:var(--text); }
+.page-topbar h1 span { color:var(--accent); }
+.page-topbar p { font-size:13px; color:var(--muted); margin-top:3px; }
+
+@media(max-width:900px) {
+  .enc-page-wrap { grid-template-columns:1fr; }
+  .enc-settings-panel { position:static; }
+}
+@media(max-width:600px) {
+  .sidebar { width: 52px; }
+  .sidebar .sidebar-section-label,
+  .sidebar .sidebar-item span,
+  .sidebar .sidebar-badge { opacity: 0; pointer-events: none; }
+  .page { margin-left: 52px; padding: 90px 14px 28px; }
+}
+</style>
+</head>
+<body>
+
+<nav id="mainNav">
+  <a href="/dashboard" class="brand"><span class="brand-name">SecureF</span></a>
+  <div class="profile-wrap" id="profileWrap" style="margin-left:auto;">
+    <div class="avatar" onclick="toggleDropdown()" title="Profile">U</div>
+    <div class="profile-dropdown" id="profileDropdown">
+      <div class="dropdown-header">
+        <div class="avatar-lg">U</div>
+        <div><div class="d-name">User</div><div class="d-role">Secure Member</div></div>
+      </div>
+      <div class="dropdown-divider"></div>
+      <div class="dropdown-item" onclick="toggleTheme()">
+        <i class="fas fa-sun" id="themeIcon"></i>
+        <span id="themeLabel">Switch to Light</span>
+      </div>
+      <div class="dropdown-divider"></div>
+      <a href="/logout" class="dropdown-item logout-item">
+        <i class="fas fa-sign-out-alt"></i><span>Logout</span>
+      </a>
+    </div>
+  </div>
+</nav>
+
+<aside class="sidebar">
+  <div class="sidebar-section-label">Main</div>
+  <a href="/dashboard" class="sidebar-item"><i class="fas fa-gauge-high"></i><span>Dashboard</span></a>
+  <!--<a href="#" class="sidebar-item"><i class="fas fa-chart-line"></i><span>Analytics</span><span class="sidebar-badge">New</span></a>-->
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-section-label">File Actions</div>
+  <a href="/encrypt" class="sidebar-item active"><i class="fas fa-lock"></i><span>Encrypt File</span></a>
+  <a href="/decrypt" class="sidebar-item"><i class="fas fa-unlock-alt"></i><span>Decrypt File</span></a>
+  <a href="/my-files" class="sidebar-item"><i class="fas fa-folder-open"></i><span>My Files</span></a>
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-section-label">Security</div>
+  <a href="/security_log" class="sidebar-item"><i class="fas fa-shield-halved"></i><span>Security Log</span><span class="sidebar-badge red">2</span></a>
+  <!--<a href="#" class="sidebar-item"><i class="fas fa-key"></i><span>Key Manager</span></a>
+  <a href="#" class="sidebar-item"><i class="fas fa-bell"></i><span>Alerts</span></a>-->
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-bottom">
+    <a href="/logout" class="sidebar-item" style="color:var(--red);"><i class="fas fa-sign-out-alt" style="color:var(--red);"></i><span>Logout</span></a>
+  </div>
+</aside>
+
+<div class="toast" id="toast"><i class="fas fa-check-circle" id="toastIcon"></i> <span id="toastMsg"></span></div>
+
+<div class="page">
+  <div class="page-topbar">
+    <div>
+      <h1><span>Encrypt</span> Your File</h1>
+      <p>Secure your files with military-grade encryption algorithms.</p>
+    </div>
+    <div class="live-time"><span class="live-dot"></span><span id="liveClock">--:--:--</span></div>
+  </div>
+
+  <div class="enc-page-wrap">
+    <div class="enc-left">
+      <div class="enc-panel">
+        <div class="enc-panel-title"><i class="fas fa-cloud-arrow-up"></i> Upload File</div>
+        <div class="enc-dropzone" id="encDropzone"
+          onclick="document.getElementById('encFileIn').click()"
+          ondragover="encDragOver(event)" ondragleave="encDragLeave()" ondrop="encDrop(event)">
+          <input type="file" id="encFileIn" onchange="encFileSelected(this)">
+          <i class="fas fa-file-shield dz-icon"></i>
+          <div class="dz-title">Drop your file here</div>
+          <div class="dz-sub">or <b>click to browse</b> — PDF, DOCX, PNG, JPG, ZIP &amp; more</div>
+        </div>
+
+        <div class="enc-file-pill" id="encFilePill">
+          <i class="fas fa-file-shield"></i>
+          <div>
+            <div class="efp-name" id="encFName">—</div>
+            <div class="efp-size" id="encFSize">—</div>
+          </div>
+          <span class="efp-rm" onclick="encRemoveFile()" title="Remove"><i class="fas fa-xmark"></i></span>
+        </div>
+        <div class="enc-scan" id="encScanMsg" style="display:none;">
+          <i class="fas fa-shield-check"></i> File Scanned — No Threats Detected!
+        </div>
+        <div class="enc-error-box" id="encErrorBox">
+          <i class="fas fa-circle-exclamation"></i>
+          <span id="encErrorMsg">Something went wrong.</span>
+        </div>
+      </div>
+
+      <button class="enc-submit-btn" id="encSubmitBtn" onclick="startEncryption()">
+        <i class="fas fa-lock"></i> Encrypt File
+      </button>
+
+      <div class="enc-panel" style="margin-top:18px;">
+        <div class="enc-panel-title"><i class="fas fa-circle-notch"></i> Encryption Progress</div>
+        <div class="enc-progress-wrap" id="encProgressWrap">
+          <div class="enc-prog-header">
+            <div class="enc-prog-label">
+              <span class="spin" id="progSpinner"></span>
+              <span id="progStepLabel">Sending to server...</span>
+            </div>
+            <div class="enc-prog-pct" id="progPct">0%</div>
+          </div>
+          <div class="enc-prog-bar-bg"><div class="enc-prog-bar-fill" id="progBarFill"></div></div>
+          <div class="enc-prog-steps">
+            <div class="enc-prog-step" id="ps1"><div class="step-dot"></div>Upload</div>
+            <div class="enc-prog-step" id="ps2"><div class="step-dot"></div>KeyGen</div>
+            <div class="enc-prog-step" id="ps3"><div class="step-dot"></div>Encrypt</div>
+            <div class="enc-prog-step" id="ps4"><div class="step-dot"></div>Finalize</div>
+            <div class="enc-prog-step" id="ps5"><div class="step-dot"></div>Ready</div>
+          </div>
+          <div class="enc-time-est" id="encTimeEst">Uploading file to server...</div>
+        </div>
+        <div style="color:var(--muted);font-size:12px;text-align:center;padding:12px 0;" id="encProgressIdle">
+          <i class="fas fa-lock" style="font-size:20px;margin-bottom:8px;display:block;color:var(--border);"></i>
+          Progress will appear here after you click Encrypt
+        </div>
+      </div>
+
+      <div class="enc-panel enc-result-box" id="encResultBox" style="margin-top:0;">
+        <div class="enc-result-success">
+          <div class="enc-result-header">
+            <i class="fas fa-circle-check"></i>
+            <div>
+              <div class="r-title">File Encrypted Successfully!</div>
+              <div class="r-sub" id="encResultSub">Your file is now secured.</div>
+            </div>
+          </div>
+          <div class="enc-result-details">
+            <div class="enc-detail-item"><div class="d-label">Original File</div><div class="d-value" id="rOrigName">—</div></div>
+            <div class="enc-detail-item"><div class="d-label">Encrypted File</div><div class="d-value green" id="rEncName">—</div></div>
+            <div class="enc-detail-item"><div class="d-label">Algorithm</div><div class="d-value green" id="rAlgo">—</div></div>
+            <div class="enc-detail-item"><div class="d-label">Original Size</div><div class="d-value" id="rSize">—</div></div>
+            <div class="enc-detail-item"><div class="d-label">Time Taken</div><div class="d-value green" id="rTime">—</div></div>
+            <div class="enc-detail-item"><div class="d-label">Status</div><div class="d-value green">✓ Secured</div></div>
+          </div>
+          <button class="enc-dl-btn" onclick="downloadEncrypted()">
+            <i class="fas fa-download"></i> Download Encrypted File
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="enc-settings-panel">
+      <div class="enc-panel">
+        <div class="enc-panel-title"><i class="fas fa-microchip"></i> Encryption Algorithm</div>
+        <div class="algo-dropdown-wrap" id="algoWrap">
+          <div class="algo-trigger" id="algoTrigger" onclick="toggleAlgoDrop()">
+            <i class="fas fa-shield-halved at-icon" id="atIcon"></i>
+            <div>
+              <div class="at-name" id="atName">AES-256-GCM</div>
+              <div class="at-desc" id="atDesc">Symmetric · Industry Standard</div>
+            </div>
+            <span class="at-badge" id="atBadge">Best</span>
+            <i class="fas fa-chevron-down at-chevron"></i>
+          </div>
+          <div class="algo-list" id="algoList">
+            <div class="algo-option active" data-server="AES" data-display="AES-256-GCM" data-desc="Symmetric · Industry Standard" data-icon="fa-shield-halved" data-badge="Best" onclick="pickAlgo(this)">
+              <i class="fas fa-shield-halved ao-icon"></i>
+              <div><div class="ao-name">AES-256-GCM</div><div class="ao-desc">Symmetric · Industry Standard</div></div>
+              <span class="ao-badge">Best</span><i class="fas fa-check ao-check"></i>
+            </div>
+            <div class="algo-option" data-server="CHACHA" data-display="ChaCha20-Poly1305" data-desc="Stream Cipher · Mobile Fast" data-icon="fa-bolt" data-badge="Fast" onclick="pickAlgo(this)">
+              <i class="fas fa-bolt ao-icon"></i>
+              <div><div class="ao-name">ChaCha20-Poly1305</div><div class="ao-desc">Stream Cipher · Mobile Fast</div></div>
+              <span class="ao-badge">Fast</span><i class="fas fa-check ao-check"></i>
+            </div>
+            <div class="algo-option" data-server="HYBRID" data-display="RSA-2048 + AES Hybrid" data-desc="Asymmetric · Key Exchange" data-icon="fa-key" data-badge="" onclick="pickAlgo(this)">
+              <i class="fas fa-key ao-icon"></i>
+              <div><div class="ao-name">RSA-2048 Hybrid</div><div class="ao-desc">Asymmetric · Key Exchange</div></div>
+              <i class="fas fa-check ao-check"></i>
+            </div>
+          </div>
+        </div>
+        <input type="hidden" id="selAlgoServer" value="AES">
+        <input type="hidden" id="selAlgoDisplay" value="AES-256-GCM">
+      </div>
+
+      <div class="enc-panel" id="pwPanel">
+        <div class="enc-panel-title"><i class="fas fa-lock"></i> Password &amp; Key</div>
+        <label class="enc-label">Encryption Password</label>
+        <div class="enc-pw-wrap">
+          <input type="password" class="enc-input-field" id="encPwField" placeholder="Create a strong password..." oninput="encStrCheck(this.value); encSecScore()">
+          <span class="enc-pw-eye" onclick="encTogglePw(this)"><i class="fas fa-eye"></i></span>
+        </div>
+        <div class="str-bar"><div class="str-fill" id="encStrFill"></div></div>
+        <div class="str-text" id="encStrText"></div>
+        <button type="button" class="enc-gen-btn" onclick="encGenPw()">
+          <i class="fas fa-wand-magic-sparkles"></i> Generate Strong Password
+        </button>
+        <label class="enc-label">Confirm Password</label>
+        <div class="enc-pw-wrap" style="margin-bottom:16px;">
+          <input type="password" class="enc-input-field" id="encPwConfirm" placeholder="Re-enter password..." oninput="encMatchCheck()">
+          <span class="enc-pw-eye" onclick="encTogglePw2(this)"><i class="fas fa-eye"></i></span>
+        </div>
+        <div class="str-text" id="encMatchText"></div>
+        <div style="height:1px;background:var(--border);margin:16px 0;"></div>
+        <div class="sec-score-wrap">
+          <div class="sec-score-label"><span>Security Score</span><span class="sec-score-val" id="secScoreVal">0 / 100</span></div>
+          <div class="sec-score-bar"><div class="sec-score-fill" id="secScoreFill" style="width:0%;"></div></div>
+          <div class="sec-score-ticks"><span>Weak</span><span>Fair</span><span>Strong</span><span>Max</span></div>
+        </div>
+        <div style="height:1px;background:var(--border);margin:16px 0;"></div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.6;">
+          <i class="fas fa-circle-info" style="color:var(--accent);margin-right:4px;"></i>
+          Remember your password — it is required to decrypt this file. It is never stored on the server.
+        </div>
+      </div>
+
+      <div class="enc-panel rsa-right-panel" id="rsaRightPanel">
+        <div class="enc-panel-title"><i class="fas fa-key"></i> RSA Key &amp; Password</div>
+        <div class="key-gen-info-sm">
+          <i class="fas fa-circle-info"></i>
+          <span>Set a password to protect your private key, then generate the key pair. The private key will auto-download — keep it safe to decrypt later.</span>
+        </div>
+        <label class="enc-label">Key Password</label>
+        <div class="pw-wrap-r">
+          <input type="password" class="enc-input-field" id="hybridPwField" placeholder="Password for private key..." oninput="hybridStrCheck(this.value); encSecScore()">
+          <span class="pw-eye-r" onclick="toggleHybridPw(this)"><i class="fas fa-eye"></i></span>
+        </div>
+        <div class="str-bar"><div class="str-fill" id="hybridStrFill"></div></div>
+        <div class="str-text" id="hybridStrText"></div>
+        <button type="button" class="enc-gen-btn" onclick="genHybridPw()">
+          <i class="fas fa-wand-magic-sparkles"></i> Generate Strong Password
+        </button>
+        <label class="enc-label">Confirm Key Password</label>
+        <div class="pw-wrap-r" style="margin-bottom:6px;">
+          <input type="password" class="enc-input-field" id="hybridPwConfirm" placeholder="Re-enter key password..." oninput="hybridMatchCheck()">
+          <span class="pw-eye-r" onclick="toggleHybridPwC(this)"><i class="fas fa-eye"></i></span>
+        </div>
+        <div class="match-text" id="hybridMatchText" style="margin-bottom:14px;"></div>
+        <button type="button" class="key-gen-btn" id="keyGenBtn" onclick="generateRSAKeys()">
+          <i class="fas fa-key btn-icon"></i><span class="spin-sm"></span>
+          <span id="keyGenBtnText">Generate RSA Key Pair</span>
+        </button>
+        <div class="key-ready-pill" id="keyReadyPill">
+          <i class="fas fa-circle-check"></i><span>Keys ready — private key downloaded!</span>
+        </div>
+        <button type="button" class="key-dl-btn" id="keyDlBtn" onclick="reDownloadKey()">
+          <i class="fas fa-file-arrow-down"></i> Download Private Key Again
+        </button>
+        <div style="height:1px;background:var(--border);margin:16px 0;"></div>
+        <div class="sec-score-wrap">
+          <div class="sec-score-label"><span>Security Score</span><span class="sec-score-val" id="secScoreValRsa">0 / 100</span></div>
+          <div class="sec-score-bar"><div class="sec-score-fill" id="secScoreFillRsa" style="width:0%;"></div></div>
+          <div class="sec-score-ticks"><span>Weak</span><span>Fair</span><span>Strong</span><span>Max</span></div>
+        </div>
+        <div style="height:1px;background:var(--border);margin:16px 0;"></div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.6;">
+          <i class="fas fa-circle-info" style="color:var(--accent);margin-right:4px;"></i>
+          Your password protects the private key. Both are required to decrypt. Neither is stored on the server.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// FRONTEND FILE SECURITY — Layer 1 (fast UX feedback)
+// Backend mein bhi same check hai — ye bypass ho sakta hai
+// isliye backend check asli security hai
+// ══════════════════════════════════════════════════════════
+const BLOCKED_EXTS = new Set([
+  'exe','msi','com','scr','pif','cpl','msc',
+  'bat','cmd','vbs','vbe','wsf','wsh','ps1','ps2','psc1','psc2','reg','inf','hta',
+  'dll','sys','drv','ocx',
+  'apk','ipa','xapk',
+  'jar','class','jnlp',
+  'gadget','lnk','url',
+  'xlsm','xlsb','docm','dotm','pptm','potm',
+]);
+
+const ALLOWED_EXTS = new Set([
+  'txt','md','pdf','docx','doc','pptx','ppt','xlsx','xls','csv','json','xml','rtf','odt','ods','odp',
+  'jpg','jpeg','png','gif','svg','webp','bmp','tiff','ico',
+  'mp3','mp4','wav','avi','mkv','mov','flac','aac','ogg','webm',
+  'zip','rar','7z','tar','gz','bz2',
+  'py','js','ts','html','css','php','sql','sh','java','c','cpp','h','cs','rb','go','rs','kt','swift',
+  'yaml','yml','toml','ini','env','log',
+  'ttf','otf','woff','woff2',
+]);
+
+const MAX_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
+
+function validateFile(f) {
+  if (f.size > MAX_SIZE_BYTES) {
+    const mb = (f.size / (1024 * 1024)).toFixed(1);
+    return `File too large (${mb} MB). Maximum allowed size is 50 MB.`;
+  }
+  const parts = f.name.split('.');
+  if (parts.length < 2) return 'File has no extension. Please upload a valid file.';
+  const ext = parts[parts.length - 1].toLowerCase();
+  if (BLOCKED_EXTS.has(ext)) return `.${ext} files are blocked for security. Executables & scripts are not allowed.`;
+  if (!ALLOWED_EXTS.has(ext)) return `.${ext} files are not supported. Upload a document, image, media, or archive.`;
+  return null; // null = valid
+}
+// ══════════════════════════════════════════════════════════
+
+// ── STATE ──
+let encFile           = null;
+let encStartTime      = null;
+let encryptedBlob     = null;
+let encryptedFilename = '';
+let rsaPublicKeyPem   = null;
+let savedPrivateKeyBlob = null;
+
+// NAVBAR SCROLL
+window.addEventListener('scroll', () => {
+  document.getElementById('mainNav').classList.toggle('scrolled', window.scrollY > 10);
+});
+
+// LIVE CLOCK
+function updateClock() {
+  document.getElementById('liveClock').textContent =
+    new Date().toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
+setInterval(updateClock, 1000); updateClock();
+
+// THEME
+let isLight = false;
+function toggleTheme() {
+  isLight = !isLight;
+  document.body.classList.toggle('light', isLight);
+  document.getElementById('themeIcon').className = isLight ? 'fas fa-moon' : 'fas fa-sun';
+  document.getElementById('themeLabel').textContent = isLight ? 'Switch to Dark' : 'Switch to Light';
+  showToast(isLight ? 'Light mode on' : 'Dark mode on');
+}
+
+// PROFILE DROPDOWN
+function toggleDropdown() { document.getElementById('profileDropdown').classList.toggle('open'); }
+document.addEventListener('click', function(e) {
+  const wrap = document.getElementById('profileWrap');
+  if (!wrap.contains(e.target)) document.getElementById('profileDropdown').classList.remove('open');
+});
+
+// TOAST
+let toastTimer;
+function showToast(msg, isError) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.toggle('error', !!isError);
+  document.getElementById('toastIcon').className = isError ? 'fas fa-circle-exclamation' : 'fas fa-check-circle';
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ERROR BOX
+function showError(msg) {
+  const box = document.getElementById('encErrorBox');
+  document.getElementById('encErrorMsg').textContent = msg;
+  box.classList.add('show');
+  showToast(msg, true);
+}
+function hideError() { document.getElementById('encErrorBox').classList.remove('show'); }
+
+// ── FILE HANDLING (validation added) ──
+function encFileSelected(inp) { if (inp.files[0]) setEncFile(inp.files[0]); }
+
+function setEncFile(f) {
+  // Frontend validation — instant feedback
+  const err = validateFile(f);
+  if (err) {
+    // Reset input so same file can be re-tried after rename
+    document.getElementById('encFileIn').value = '';
+    encFile = null;
+    document.getElementById('encFilePill').classList.remove('show');
+    document.getElementById('encScanMsg').style.display = 'none';
+    showError(err);
+    return;
+  }
+
+  encFile = f;
+  document.getElementById('encFName').textContent = f.name;
+  document.getElementById('encFSize').textContent = fmtFileSize(f.size);
+  document.getElementById('encFilePill').classList.add('show');
+  document.getElementById('encScanMsg').style.display = 'flex';
+  hideError();
+  encryptedBlob = null;
+  document.getElementById('encResultBox').classList.remove('show');
+}
+
+function encRemoveFile() {
+  encFile = null;
+  document.getElementById('encFileIn').value = '';
+  document.getElementById('encFilePill').classList.remove('show');
+  document.getElementById('encScanMsg').style.display = 'none';
+  encryptedBlob = null;
+  document.getElementById('encResultBox').classList.remove('show');
+  hideError();
+}
+function encDragOver(e) { e.preventDefault(); document.getElementById('encDropzone').classList.add('over'); }
+function encDragLeave() { document.getElementById('encDropzone').classList.remove('over'); }
+function encDrop(e) {
+  e.preventDefault();
+  document.getElementById('encDropzone').classList.remove('over');
+  const f = e.dataTransfer.files[0];
+  if (f) setEncFile(f);
+}
+function fmtFileSize(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+  return (b / 1048576).toFixed(2) + ' MB';
+}
+
+function toggleHybridPw(btn) {
+  const inp = document.getElementById('hybridPwField');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  btn.querySelector('i').className = inp.type === 'password' ? 'fas fa-eye' : 'fas fa-eye-slash';
+}
+function toggleHybridPwC(btn) {
+  const inp = document.getElementById('hybridPwConfirm');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  btn.querySelector('i').className = inp.type === 'password' ? 'fas fa-eye' : 'fas fa-eye-slash';
+}
+function genHybridPw() {
+  const up='ABCDEFGHIJKLMNOPQRSTUVWXYZ', lo='abcdefghijklmnopqrstuvwxyz', nu='0123456789', sy='@$!%*?&#^';
+  let p = up[~~(Math.random()*up.length)] + lo[~~(Math.random()*lo.length)] +
+          nu[~~(Math.random()*nu.length)]  + sy[~~(Math.random()*sy.length)];
+  const all = up+lo+nu+sy;
+  for (let i=4; i<16; i++) p += all[~~(Math.random()*all.length)];
+  p = p.split('').sort(() => Math.random()-0.5).join('');
+  document.getElementById('hybridPwField').value   = p;
+  document.getElementById('hybridPwConfirm').value = p;
+  hybridStrCheck(p); hybridMatchCheck(); encSecScore();
+  showToast('Strong key password generated!');
+}
+function hybridStrCheck(v) {
+  const fill = document.getElementById('hybridStrFill');
+  const text = document.getElementById('hybridStrText');
+  if (!v) { fill.style.width='0%'; text.textContent=''; return; }
+  let s=0;
+  if(v.length>=8)s++; if(v.length>=14)s++;
+  if(/[A-Z]/.test(v))s++; if(/[0-9]/.test(v))s++; if(/[^A-Za-z0-9]/.test(v))s++;
+  const lvl=[
+    {w:'16%',c:'#ff5252',t:'Very Weak'},{w:'35%',c:'#ff7043',t:'Weak'},
+    {w:'55%',c:'#ffb300',t:'Fair'},{w:'78%',c:'#00c853',t:'Strong'},
+    {w:'100%',c:'#00e676',t:'Very Strong'}
+  ][Math.min(4,Math.max(0,s-1))];
+  fill.style.width=lvl.w; fill.style.background=lvl.c;
+  text.textContent='Strength: '+lvl.t; text.style.color=lvl.c;
+}
+function hybridMatchCheck() {
+  const p1 = document.getElementById('hybridPwField').value;
+  const p2 = document.getElementById('hybridPwConfirm').value;
+  const el  = document.getElementById('hybridMatchText');
+  if (!p2) { el.textContent=''; return; }
+  if (p1===p2) { el.textContent='✓ Passwords match'; el.style.color='var(--green)'; }
+  else         { el.textContent='✗ Passwords do not match'; el.style.color='var(--red)'; }
+}
+
+async function generateRSAKeys() {
+  const pw  = document.getElementById('hybridPwField').value.trim();
+  const pwc = document.getElementById('hybridPwConfirm').value.trim();
+  if (!pw)       { showToast('Enter a key password first', true); return; }
+  if (pw !== pwc){ showToast('Key passwords do not match', true); return; }
+
+  const btn = document.getElementById('keyGenBtn');
+  const btnText = document.getElementById('keyGenBtnText');
+  const readyPill = document.getElementById('keyReadyPill');
+  const dlBtn = document.getElementById('keyDlBtn');
+
+  btn.disabled = true; btn.classList.add('loading');
+  btnText.textContent = 'Generating...';
+  rsaPublicKeyPem = null; savedPrivateKeyBlob = null;
+  readyPill.classList.remove('show'); dlBtn.classList.remove('show');
+
+  try {
+    const res = await fetch('/generate-rsa-keys', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pw })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Key generation failed: ' + res.status);
+    }
+    const data = await res.json();
+    rsaPublicKeyPem = data.public_key;
+    savedPrivateKeyBlob = new Blob([data.private_key], { type: 'application/x-pem-file' });
+    triggerDownload(savedPrivateKeyBlob, 'private_key.pem');
+    readyPill.classList.add('show'); dlBtn.classList.add('show');
+    encSecScore();
+    showToast('Key pair generated! Private key downloaded. Keep it safe.');
+  } catch (err) {
+    showError(err.message || 'Key generation failed.');
+    rsaPublicKeyPem = null;
+  } finally {
+    btn.disabled = false; btn.classList.remove('loading');
+    btnText.textContent = 'Regenerate RSA Key Pair';
+  }
+}
+
+function reDownloadKey() {
+  if (!savedPrivateKeyBlob) { showToast('Generate key pair first.', true); return; }
+  triggerDownload(savedPrivateKeyBlob, 'private_key.pem');
+  showToast('Private key downloaded again!');
+}
+
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function toggleAlgoDrop() { document.getElementById('algoWrap').classList.toggle('open'); }
+function pickAlgo(el) {
+  const serverVal = el.dataset.server, displayName = el.dataset.display;
+  const desc = el.dataset.desc, icon = el.dataset.icon, badge = el.dataset.badge;
+  document.querySelectorAll('.algo-option').forEach(o => o.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('atIcon').className  = 'fas ' + icon + ' at-icon';
+  document.getElementById('atName').textContent = displayName;
+  document.getElementById('atDesc').textContent = desc;
+  const badgeEl = document.getElementById('atBadge');
+  if (badge) { badgeEl.textContent = badge; badgeEl.style.display = 'inline-block'; }
+  else       { badgeEl.style.display = 'none'; }
+  document.getElementById('selAlgoServer').value  = serverVal;
+  document.getElementById('selAlgoDisplay').value = displayName;
+  document.getElementById('algoWrap').classList.remove('open');
+  const isHybrid = (serverVal === 'HYBRID');
+  document.getElementById('rsaRightPanel').classList.toggle('show', isHybrid);
+  document.getElementById('pwPanel').style.display = isHybrid ? 'none' : 'block';
+  if (!isHybrid) {
+    rsaPublicKeyPem = null; savedPrivateKeyBlob = null;
+    document.getElementById('keyReadyPill').classList.remove('show');
+    document.getElementById('keyDlBtn').classList.remove('show');
+    document.getElementById('keyGenBtnText').textContent   = 'Generate RSA Key Pair';
+    document.getElementById('hybridPwField').value         = '';
+    document.getElementById('hybridPwConfirm').value       = '';
+    document.getElementById('hybridStrFill').style.width   = '0%';
+    document.getElementById('hybridStrText').textContent   = '';
+    document.getElementById('hybridMatchText').textContent = '';
+  }
+  encSecScore();
+}
+document.addEventListener('click', function(e) {
+  const wrap = document.getElementById('algoWrap');
+  if (wrap && !wrap.contains(e.target)) wrap.classList.remove('open');
+});
+
+function encTogglePw(btn) {
+  const inp = document.getElementById('encPwField');
+  inp.type = inp.type==='password'?'text':'password';
+  btn.querySelector('i').className = inp.type==='password'?'fas fa-eye':'fas fa-eye-slash';
+}
+function encTogglePw2(btn) {
+  const inp = document.getElementById('encPwConfirm');
+  inp.type = inp.type==='password'?'text':'password';
+  btn.querySelector('i').className = inp.type==='password'?'fas fa-eye':'fas fa-eye-slash';
+}
+function encGenPw() {
+  const up='ABCDEFGHIJKLMNOPQRSTUVWXYZ', lo='abcdefghijklmnopqrstuvwxyz', nu='0123456789', sy='@$!%*?&#^';
+  let p = up[~~(Math.random()*up.length)] + lo[~~(Math.random()*lo.length)] +
+          nu[~~(Math.random()*nu.length)]  + sy[~~(Math.random()*sy.length)];
+  const all = up+lo+nu+sy;
+  for (let i=4; i<16; i++) p += all[~~(Math.random()*all.length)];
+  p = p.split('').sort(() => Math.random()-0.5).join('');
+  document.getElementById('encPwField').value   = p;
+  document.getElementById('encPwConfirm').value = p;
+  encStrCheck(p); encMatchCheck(); encSecScore();
+  showToast('Strong password generated!');
+}
+function encStrCheck(v) {
+  const fill = document.getElementById('encStrFill');
+  const text = document.getElementById('encStrText');
+  if (!v) { fill.style.width='0%'; text.textContent=''; return; }
+  let s=0;
+  if(v.length>=8)s++; if(v.length>=14)s++;
+  if(/[A-Z]/.test(v))s++; if(/[0-9]/.test(v))s++; if(/[^A-Za-z0-9]/.test(v))s++;
+  const lvl=[
+    {w:'16%',c:'#ff5252',t:'Very Weak'},{w:'35%',c:'#ff7043',t:'Weak'},
+    {w:'55%',c:'#ffb300',t:'Fair'},{w:'78%',c:'#00c853',t:'Strong'},
+    {w:'100%',c:'#00e676',t:'Very Strong'}
+  ][Math.min(4,Math.max(0,s-1))];
+  fill.style.width=lvl.w; fill.style.background=lvl.c;
+  text.textContent='Strength: '+lvl.t; text.style.color=lvl.c;
+  encSecScore();
+}
+function encMatchCheck() {
+  const p1=document.getElementById('encPwField').value;
+  const p2=document.getElementById('encPwConfirm').value;
+  const el=document.getElementById('encMatchText');
+  if (!p2) { el.textContent=''; return; }
+  if (p1===p2) { el.textContent='✓ Passwords match'; el.style.color='var(--green)'; }
+  else         { el.textContent='✗ Passwords do not match'; el.style.color='var(--red)'; }
+}
+function encSecScore() {
+  const algo = document.getElementById('selAlgoServer').value;
+  let score = 0;
+  if (algo === 'HYBRID') {
+    const pw = document.getElementById('hybridPwField').value;
+    if(pw.length>=8)score+=10; if(pw.length>=14)score+=10;
+    if(/[A-Z]/.test(pw))score+=8; if(/[0-9]/.test(pw))score+=8; if(/[^A-Za-z0-9]/.test(pw))score+=9;
+    score += 35; if (rsaPublicKeyPem) score += 10;
+    score = Math.min(100, score);
+    document.getElementById('secScoreValRsa').textContent  = score + ' / 100';
+    document.getElementById('secScoreFillRsa').style.width = score + '%';
+  } else {
+    const pw = document.getElementById('encPwField').value;
+    if(pw.length>=8)score+=10; if(pw.length>=14)score+=10;
+    if(/[A-Z]/.test(pw))score+=8; if(/[0-9]/.test(pw))score+=8; if(/[^A-Za-z0-9]/.test(pw))score+=9;
+    score += 30; score = Math.min(100, score);
+    document.getElementById('secScoreVal').textContent  = score + ' / 100';
+    document.getElementById('secScoreFill').style.width = score + '%';
+  }
+}
+
+function setProgress(pct, label, stepId) {
+  document.getElementById('progBarFill').style.width = pct + '%';
+  document.getElementById('progPct').textContent = pct + '%';
+  document.getElementById('progStepLabel').textContent = label;
+  if (stepId) {
+    ['ps1','ps2','ps3','ps4','ps5'].forEach(id => {
+      if (id < stepId) document.getElementById(id).className = 'enc-prog-step done';
+    });
+    document.getElementById(stepId).className = 'enc-prog-step active';
+  }
+  const elapsed = ((Date.now() - encStartTime) / 1000).toFixed(1);
+  document.getElementById('encTimeEst').textContent = 'Elapsed: ' + elapsed + 's';
+}
+
+async function startEncryption() {
+  hideError();
+  if (!encFile) { showToast('Please select a file first', true); return; }
+
+  // Double-check validation before sending
+  const valErr = validateFile(encFile);
+  if (valErr) { showError(valErr); return; }
+
+  const algo = document.getElementById('selAlgoServer').value;
+  if (algo === 'HYBRID') {
+    const pw  = document.getElementById('hybridPwField').value.trim();
+    const pwc = document.getElementById('hybridPwConfirm').value.trim();
+    if (!pw)             { showToast('Enter a key password', true); return; }
+    if (pw !== pwc)      { showToast('Key passwords do not match', true); return; }
+    if (!rsaPublicKeyPem){ showToast('Generate your RSA key pair first', true); return; }
+  } else {
+    const pw  = document.getElementById('encPwField').value;
+    const pwc = document.getElementById('encPwConfirm').value;
+    if (!pw)       { showToast('Enter a password', true); return; }
+    if (pw !== pwc){ showToast('Passwords do not match', true); return; }
+  }
+
+  const btn = document.getElementById('encSubmitBtn');
+  btn.disabled = true;
+  encryptedBlob = null;
+  document.getElementById('encResultBox').classList.remove('show');
+  document.getElementById('encProgressWrap').classList.add('show');
+  document.getElementById('encProgressIdle').style.display = 'none';
+  ['ps1','ps2','ps3','ps4','ps5'].forEach(id => {
+    document.getElementById(id).className = 'enc-prog-step';
+  });
+  document.getElementById('progSpinner').style.display = 'inline-block';
+  encStartTime = Date.now();
+  setProgress(10, 'Uploading file...', 'ps1');
+
+  const fd = new FormData();
+  fd.append('file', encFile);
+  fd.append('algorithm', algo);
+  if (algo === 'HYBRID') {
+    fd.append('public_key', rsaPublicKeyPem);
+    fd.append('password', document.getElementById('hybridPwField').value);
+  } else {
+    fd.append('password', document.getElementById('encPwField').value);
+  }
+
+  setProgress(30, 'Sending to server...', 'ps2');
+
+  try {
+    setProgress(55, 'Encrypting on server...', 'ps3');
+    const response = await fetch('/encrypt-file', { method: 'POST', body: fd });
+    setProgress(80, 'Finalizing...', 'ps4');
+
+    if (!response.ok) {
+      let errMsg = 'Server error: ' + response.status;
+      try {
+        const errData = await response.json();
+        errMsg = errData.error || errMsg;
+      } catch(e) {}
+      throw new Error(errMsg);
+    }
+
+    const disposition = response.headers.get('Content-Disposition');
+    let dlFilename = encFile.name + '.enc';
+    if (disposition) {
+      const match = disposition.match(/filename[^;=\n]*=(['"]*)(.*?)\1(?:[;\n]|$)/i);
+      if (match && match[2]) dlFilename = match[2].trim();
+    }
+
+    encryptedBlob = await response.blob();
+    encryptedFilename = dlFilename;
+    setProgress(100, 'Encryption complete!', 'ps5');
+    document.getElementById('ps5').className = 'enc-prog-step done';
+    document.getElementById('progSpinner').style.display = 'none';
+    const totalTime = ((Date.now() - encStartTime) / 1000).toFixed(2);
+    document.getElementById('encTimeEst').textContent = 'Completed in ' + totalTime + 's';
+    showEncResult(totalTime, dlFilename);
+    btn.disabled = false;
+
+  } catch (err) {
+    console.error('[ENCRYPT ERROR]', err);
+    setProgress(0, 'Failed!', null);
+    document.getElementById('encProgressWrap').classList.remove('show');
+    document.getElementById('encProgressIdle').style.display = 'block';
+    showError(err.message || 'Encryption failed. Check console for details.');
+    btn.disabled = false;
+  }
+}
+
+function showEncResult(timeTaken, dlFilename) {
+  const algoDisplay = document.getElementById('selAlgoDisplay').value;
+  document.getElementById('rOrigName').textContent = encFile.name;
+  document.getElementById('rEncName').textContent  = dlFilename;
+  document.getElementById('rAlgo').textContent     = algoDisplay;
+  document.getElementById('rSize').textContent     = fmtFileSize(encFile.size);
+  document.getElementById('rTime').textContent     = timeTaken + 's';
+  document.getElementById('encResultSub').textContent = 'Encrypted with ' + algoDisplay + ' in ' + timeTaken + 's';
+  document.getElementById('encResultBox').classList.add('show');
+  showToast('File encrypted! Click Download to save it.');
+}
+
+function downloadEncrypted() {
+  if (!encryptedBlob) { showToast('No encrypted file ready.', true); return; }
+  triggerDownload(encryptedBlob, encryptedFilename);
+  showToast('Downloading ' + encryptedFilename + '...');
+}
+</script>
+</body>
+</html>

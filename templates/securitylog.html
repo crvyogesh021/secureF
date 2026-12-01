@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureF — Security Log</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Orbitron:wght@400;600;800&family=Montserrat:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0f0a; --white: #111a11; --border: #1e2e1e;
+  --text: #ffffff; --muted: #9ab8a8; --accent: #00c853;
+  --accent-light: rgba(0,200,83,0.12); --green: #00e676;
+  --green-light: rgba(0,230,118,0.12); --red: #ff5252;
+  --red-light: rgba(255,82,82,0.12); --blue: #40c4ff;
+  --blue-light: rgba(64,196,255,0.12); --orange: #ffab40;
+  --sidebar-width: 220px;
+}
+body.light {
+  --bg: #f0faf4; --white: #ffffff; --border: #d0e8d8;
+  --text: #0f2318; --muted: #4a7a60; --accent: #00a846;
+  --accent-light: rgba(0,168,70,0.1); --green: #00a846;
+  --green-light: rgba(0,168,70,0.1); --red: #d32f2f;
+  --red-light: rgba(211,47,47,0.1); --blue: #0d47a1;
+  --blue-light: rgba(13,71,161,0.1);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+@keyframes gradientShift { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+@keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+@keyframes spin { to{transform:rotate(360deg);} }
+
+body {
+  font-family:'Plus Jakarta Sans',sans-serif; color:var(--text);
+  min-height:100vh; overflow-x:hidden;
+  background:linear-gradient(-45deg,#020d18,#041a2e,#052e2a,#061f3a,#031520,#073028,#0a1a35,#021810);
+  background-size:400% 400%; animation:gradientShift 12s ease infinite;
+}
+body.light {
+  background:linear-gradient(-45deg,#e0f7f4,#ddeeff,#d0f0e8,#e8f4ff,#cff4ef,#e0eeff);
+  background-size:400% 400%; animation:gradientShift 12s ease infinite;
+}
+nav {
+  height:65px; background:transparent; border-bottom:none;
+  display:flex; align-items:center; padding:0 30px;
+  position:fixed; top:0; left:0; width:100%; z-index:1000; transition:background .3s;
+}
+nav.scrolled { background:rgba(5,15,5,0.7); backdrop-filter:blur(14px); border-bottom:1px solid rgba(0,200,83,0.15); }
+body.light nav.scrolled { background:rgba(240,255,244,0.88); border-bottom:1px solid rgba(0,168,70,0.2); }
+.brand { display:flex; align-items:center; gap:10px; text-decoration:none; }
+.brand-name { font-size:24px; font-weight:700; color:#2ecc71; font-family:'Orbitron',sans-serif; letter-spacing:2px; }
+.avatar { width:34px; height:34px; background:#2ecc71; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#000; font-size:13px; font-weight:700; cursor:pointer; transition:.2s; }
+.avatar:hover { transform:scale(1.08); box-shadow:0 0 0 3px rgba(46,204,113,0.3); }
+.profile-wrap { position:relative; margin-left:auto; }
+.profile-dropdown { position:absolute; top:calc(100% + 10px); right:0; background:var(--white); border:1px solid var(--border); border-radius:14px; min-width:200px; box-shadow:0 12px 32px rgba(0,0,0,0.25); opacity:0; transform:translateY(-8px) scale(.97); pointer-events:none; transition:.2s; z-index:999; overflow:hidden; }
+.profile-dropdown.open { opacity:1; transform:translateY(0) scale(1); pointer-events:all; }
+.dropdown-header { display:flex; align-items:center; gap:12px; padding:14px 16px; }
+.avatar-lg { width:38px; height:38px; background:#2ecc71; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#000; font-size:14px; font-weight:700; }
+.d-name { font-size:13px; font-weight:700; color:var(--text); }
+.d-role { font-size:11px; color:var(--muted); margin-top:1px; }
+.dropdown-divider { height:1px; background:var(--border); }
+.dropdown-item { display:flex; align-items:center; gap:10px; padding:11px 16px; font-size:13px; color:var(--text); cursor:pointer; transition:background .15s; text-decoration:none; }
+.dropdown-item i { width:16px; text-align:center; color:var(--muted); font-size:14px; }
+.dropdown-item:hover { background:var(--bg); }
+.dropdown-item:hover i { color:var(--accent); }
+.logout-item { color:var(--red)!important; }
+.logout-item i { color:var(--red)!important; }
+.logout-item:hover { background:var(--red-light)!important; }
+.sidebar {
+  position:fixed; top:65px; left:0; width:var(--sidebar-width);
+  height:calc(100vh - 65px); background:rgba(10,20,10,0.75);
+  backdrop-filter:blur(18px); border-right:1px solid var(--border);
+  display:flex; flex-direction:column; padding:14px 0; z-index:900; overflow-y:auto;
+}
+body.light .sidebar { background:rgba(240,255,244,0.92); }
+.sidebar-section-label { font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1.2px; padding:18px 0 6px 16px; }
+.sidebar-item { display:flex; align-items:center; gap:11px; padding:10px 0 10px 15px; font-size:13.5px; font-weight:500; color:var(--muted); cursor:pointer; border-radius:0 24px 24px 0; margin-right:10px; transition:background .18s,color .18s; text-decoration:none; position:relative; }
+.sidebar-item i { width:22px; text-align:center; font-size:15px; flex-shrink:0; }
+.sidebar-item:hover { background:var(--accent-light); color:var(--text); }
+.sidebar-item:hover i { color:var(--accent); }
+.sidebar-item.active { background:var(--accent-light); color:var(--accent); font-weight:700; }
+.sidebar-item.active i { color:var(--accent); }
+.sidebar-item.active::before { content:''; position:absolute; left:0; top:20%; bottom:20%; width:3px; border-radius:0 3px 3px 0; background:var(--accent); }
+.sidebar-badge { margin-left:auto; font-size:10px; font-weight:700; background:var(--accent-light); color:var(--accent); padding:2px 7px; border-radius:10px; flex-shrink:0; }
+.sidebar-badge.red { background:var(--red-light); color:var(--red); }
+.sidebar-divider { height:1px; background:var(--border); margin:8px 12px; }
+.sidebar-bottom { margin-top:auto; padding-top:10px; border-top:1px solid var(--border); }
+.page { padding:90px 32px 28px; margin-left:var(--sidebar-width); min-height:100vh; animation:fadeUp .5s ease both; }
+.sl-topbar { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:22px; flex-wrap:wrap; gap:12px; }
+.sl-title { font-size:23px; font-weight:800; color:var(--text); }
+.sl-title span { color:var(--red); }
+.sl-subtitle { font-size:13px; color:var(--muted); margin-top:3px; }
+.live-pill { display:flex; align-items:center; gap:7px; font-size:12px; color:var(--muted); font-family:'Montserrat',monospace; background:var(--white); border:1px solid var(--border); padding:5px 14px; border-radius:20px; align-self:flex-start; margin-top:4px; }
+.live-dot { width:7px; height:7px; border-radius:50%; animation:blink 1.2s infinite; }
+.sl-realtime-badge { display:inline-flex; align-items:center; gap:6px; font-size:11px; color:var(--accent); background:var(--accent-light); border:1px solid rgba(0,200,83,0.2); padding:4px 10px; border-radius:12px; font-family:'Montserrat',monospace; margin-left:10px; }
+.sl-realtime-dot { width:6px; height:6px; border-radius:50%; background:var(--accent); animation:blink 1.2s infinite; }
+.sl-stats { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-bottom:18px; }
+.sl-stat { background:var(--white); border:1px solid var(--border); border-radius:12px; padding:14px 16px; position:relative; overflow:hidden; transition:transform .2s,box-shadow .2s; }
+.sl-stat:hover { transform:translateY(-2px); box-shadow:0 6px 18px rgba(0,0,0,.15); }
+.sl-stat::after { content:''; position:absolute; top:0; left:0; right:0; height:2px; border-radius:2px 2px 0 0; }
+.sl-stat.all::after  { background:var(--border); }
+.sl-stat.crit::after { background:var(--red); }
+.sl-stat.warn::after { background:var(--orange); }
+.sl-stat.info::after { background:var(--blue); }
+.sl-stat.ok::after   { background:var(--green); }
+.sl-stat-lbl { font-size:11px; color:var(--muted); font-weight:600; letter-spacing:.6px; text-transform:uppercase; margin-bottom:6px; }
+.sl-stat-val { font-size:26px; font-weight:800; line-height:1; }
+.sl-stat.all  .sl-stat-val { color:var(--text); }
+.sl-stat.crit .sl-stat-val { color:var(--red); }
+.sl-stat.warn .sl-stat-val { color:var(--orange); }
+.sl-stat.info .sl-stat-val { color:var(--blue); }
+.sl-stat.ok   .sl-stat-val { color:var(--green); }
+.sl-controls { display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+.sl-search-wrap { position:relative; flex:1; min-width:180px; }
+.sl-search-wrap i { position:absolute; left:11px; top:50%; transform:translateY(-50%); font-size:13px; color:var(--muted); pointer-events:none; }
+.sl-input,.sl-select { background:var(--white); border:1px solid var(--border); border-radius:8px; color:var(--text); font-family:'Plus Jakarta Sans',sans-serif; font-size:13px; height:36px; outline:none; transition:border-color .2s; }
+.sl-input  { padding:0 12px 0 32px; width:100%; }
+.sl-select { padding:0 10px; cursor:pointer; }
+.sl-input:focus,.sl-select:focus { border-color:var(--red); }
+.sl-btn-refresh { height:36px; padding:0 14px; background:transparent; border:1px solid var(--border); border-radius:8px; color:var(--muted); font-family:'Montserrat',monospace; font-size:12px; cursor:pointer; transition:all .2s; white-space:nowrap; }
+.sl-btn-refresh:hover { border-color:var(--red); color:var(--red); }
+.sl-btn-export { height:36px; padding:0 14px; background:var(--red-light); border:1px solid rgba(255,82,82,.3); border-radius:8px; color:var(--red); font-family:'Montserrat',monospace; font-size:12px; cursor:pointer; transition:all .2s; white-space:nowrap; }
+.sl-btn-export:hover { background:var(--red); color:#fff; }
+.sl-table-card { background:var(--white); border:1px solid var(--border); border-radius:14px; overflow:hidden; }
+.sl-table { width:100%; border-collapse:collapse; }
+.sl-table thead th { background:var(--bg); padding:10px 14px; font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; text-align:left; border-bottom:1px solid var(--border); font-family:'Montserrat',monospace; cursor:pointer; user-select:none; white-space:nowrap; transition:color .2s; }
+.sl-table thead th:hover { color:var(--text); }
+.sl-table thead th .sort-icon { margin-left:4px; opacity:.4; font-size:10px; }
+.sl-table thead th.sorted .sort-icon { opacity:1; color:var(--red); }
+.sl-table tbody tr { border-bottom:1px solid var(--border); transition:background .15s; }
+.sl-table tbody tr:last-child { border-bottom:none; }
+.sl-table tbody tr:hover { background:var(--bg); }
+.sl-table td { padding:10px 14px; font-size:13px; color:var(--text); vertical-align:middle; max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sl-ts   { font-family:'Montserrat',monospace; font-size:11px; color:var(--muted); white-space:nowrap; }
+.sl-ip   { font-family:'Montserrat',monospace; font-size:12px; color:var(--muted); }
+.sl-user { font-size:12px; color:var(--muted); }
+.sl-badge { display:inline-block; padding:2px 9px; border-radius:5px; font-size:11px; font-weight:700; font-family:'Montserrat',monospace; }
+.sl-Critical { background:var(--red-light);        color:var(--red);    border:1px solid rgba(255,82,82,.25); }
+.sl-Warning  { background:rgba(255,171,64,.12);     color:var(--orange); border:1px solid rgba(255,171,64,.25); }
+.sl-Info     { background:var(--blue-light);        color:var(--blue);   border:1px solid rgba(64,196,255,.25); }
+.sl-Success  { background:var(--green-light);       color:var(--green);  border:1px solid rgba(0,230,118,.25); }
+.sl-cat-tag  { font-size:11px; color:var(--muted); background:var(--bg); padding:2px 8px; border-radius:4px; border:1px solid var(--border); font-family:'Montserrat',monospace; }
+.sl-table tbody tr.selected { background:var(--red-light)!important; }
+.sl-empty { text-align:center; padding:2.5rem; color:var(--muted); font-size:13px; font-family:'Montserrat',monospace; }
+.sl-spinner { display:inline-block; width:14px; height:14px; border:2px solid var(--border); border-top-color:var(--red); border-radius:50%; animation:spin .6s linear infinite; vertical-align:middle; margin-right:6px; }
+.sl-detail-panel { background:var(--white); border:1px solid var(--border); border-radius:14px; padding:18px 20px; margin-top:14px; display:none; }
+.sl-detail-panel.open { display:block; }
+.sl-detail-title { font-size:14px; font-weight:700; color:var(--text); margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.sl-detail-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.sl-detail-item { background:var(--bg); border-radius:8px; padding:10px 14px; }
+.sl-detail-lbl { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.7px; font-weight:700; margin-bottom:4px; font-family:'Montserrat',monospace; }
+.sl-detail-val { font-size:13px; font-weight:600; color:var(--text); font-family:'Montserrat',monospace; word-break:break-all; white-space:normal; }
+.sl-footer { display:flex; align-items:center; justify-content:space-between; margin-top:12px; font-size:12px; color:var(--muted); font-family:'Montserrat',monospace; flex-wrap:wrap; gap:8px; }
+.sl-pg-btns { display:flex; gap:6px; }
+.sl-pg-btn { height:30px; padding:0 12px; background:var(--white); border:1px solid var(--border); border-radius:7px; color:var(--muted); font-family:'Montserrat',monospace; font-size:12px; cursor:pointer; transition:all .2s; }
+.sl-pg-btn:hover:not(:disabled) { border-color:var(--red); color:var(--red); }
+.sl-pg-btn:disabled { opacity:.35; cursor:not-allowed; }
+.toast { position:fixed; bottom:28px; right:28px; background:var(--white); border:1px solid var(--border); border-left:4px solid var(--accent); padding:12px 18px; border-radius:10px; font-size:13px; color:var(--text); box-shadow:0 8px 24px rgba(0,0,0,.2); display:flex; align-items:center; gap:10px; transform:translateX(120%); transition:transform .4s ease; z-index:9999; }
+.toast.show { transform:translateX(0); }
+.toast i { color:var(--accent); }
+.fade-in { opacity:0; transform:translateY(14px); transition:opacity .45s ease,transform .45s ease; }
+.fade-in.visible { opacity:1; transform:translateY(0); }
+@media (max-width:900px) { .sl-stats{grid-template-columns:repeat(3,1fr);} .sl-detail-grid{grid-template-columns:1fr 1fr;} }
+@media (max-width:600px) {
+  .sidebar{width:52px;}
+  .sidebar .sidebar-section-label,.sidebar .sidebar-item span,.sidebar .sidebar-badge{opacity:0;pointer-events:none;}
+  .page{margin-left:52px;padding:90px 14px 28px;}
+  .sl-stats{grid-template-columns:1fr 1fr;}
+  .sl-detail-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<nav id="mainNav">
+  <a href="/dashboard" class="brand"><span class="brand-name">SecureF</span></a>
+  <div class="profile-wrap" id="profileWrap">
+    <div class="avatar" id="navAvatar" onclick="toggleDropdown()" title="Profile">{{ username[0]|upper }}</div>
+    <div class="profile-dropdown" id="profileDropdown">
+      <div class="dropdown-header">
+        <div class="avatar-lg">{{ username[0]|upper }}</div>
+        <div>
+          <div class="d-name">{{ username }}</div>
+          <div class="d-role">Secure Member</div>
+        </div>
+      </div>
+      <div class="dropdown-divider"></div>
+      <div class="dropdown-item" onclick="toggleTheme()">
+        <i class="fas fa-sun" id="themeIcon"></i>
+        <span id="themeLabel">Switch to Light</span>
+      </div>
+      <div class="dropdown-divider"></div>
+      <a href="/logout" class="dropdown-item logout-item">
+        <i class="fas fa-sign-out-alt"></i><span>Logout</span>
+      </a>
+    </div>
+  </div>
+</nav>
+
+<aside class="sidebar">
+  <div class="sidebar-section-label">Main</div>
+  <a href="/dashboard" class="sidebar-item"><i class="fas fa-gauge-high"></i><span>Dashboard</span></a>
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-section-label">File Actions</div>
+  <a href="/encrypt" class="sidebar-item"><i class="fas fa-lock"></i><span>Encrypt File</span></a>
+  <a href="/decrypt" class="sidebar-item"><i class="fas fa-unlock-alt"></i><span>Decrypt File</span></a>
+  <a href="/my-files" class="sidebar-item"><i class="fas fa-folder-open"></i><span>My Files</span></a>
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-section-label">Security</div>
+  <a href="/security_log" class="sidebar-item active">
+    <i class="fas fa-shield-halved"></i><span>Security Log</span>
+    <span class="sidebar-badge red" id="critBadge">0</span>
+  </a>
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-bottom">
+    <a href="/logout" class="sidebar-item" style="color:var(--red);">
+      <i class="fas fa-sign-out-alt" style="color:var(--red);"></i><span>Logout</span>
+    </a>
+  </div>
+</aside>
+
+<div class="toast" id="toast">
+  <i class="fas fa-check-circle" id="toastIcon"></i>
+  <span id="toastMsg"></span>
+</div>
+
+<div class="page">
+  <div class="sl-topbar fade-in">
+    <div>
+      <div class="sl-title">
+        <i class="fas fa-shield-halved" style="font-size:18px;margin-right:8px;color:var(--red);"></i>
+        Security <span>Log</span> Monitor
+        <span class="sl-realtime-badge"><span class="sl-realtime-dot"></span> DB LIVE</span>
+      </div>
+      <div class="sl-subtitle">Tumhara real activity — login, logout, file actions, security alerts</div>
+    </div>
+    <div class="live-pill" style="border-color:rgba(255,82,82,0.3);">
+      <span class="live-dot" style="background:var(--red);"></span>
+      LIVE — <span id="sl-clock">--:--:--</span>
+    </div>
+  </div>
+
+  <div class="sl-stats fade-in">
+    <div class="sl-stat all" ><div class="sl-stat-lbl">Total Events</div><div class="sl-stat-val" id="st-total">—</div></div>
+    <div class="sl-stat crit"><div class="sl-stat-lbl">Critical</div>   <div class="sl-stat-val" id="st-crit">—</div></div>
+    <div class="sl-stat warn"><div class="sl-stat-lbl">Warning</div>    <div class="sl-stat-val" id="st-warn">—</div></div>
+    <div class="sl-stat info"><div class="sl-stat-lbl">Info</div>       <div class="sl-stat-val" id="st-info">—</div></div>
+    <div class="sl-stat ok"  ><div class="sl-stat-lbl">Success</div>    <div class="sl-stat-val" id="st-ok">—</div></div>
+  </div>
+
+  <div class="sl-controls fade-in">
+    <div class="sl-search-wrap">
+      <i class="fas fa-search"></i>
+      <input type="text" class="sl-input" id="sl-search" placeholder="Search event, IP…" oninput="onFilter()">
+    </div>
+    <select class="sl-select" id="sl-sev" onchange="onFilter()">
+      <option value="">All Severity</option>
+      <option value="Critical">Critical</option>
+      <option value="Warning">Warning</option>
+      <option value="Info">Info</option>
+      <option value="Success">Success</option>
+    </select>
+    <select class="sl-select" id="sl-cat" onchange="onFilter()">
+      <option value="">All Category</option>
+      <option value="Auth">Auth</option>
+      <option value="FileAction">File Action</option>
+      <option value="Security">Security</option>
+      <option value="Session">Session</option>
+      <option value="System">System</option>
+    </select>
+    <select class="sl-select" id="sl-per" onchange="onFilter()">
+      <option value="10">10 / page</option>
+      <option value="20" selected>20 / page</option>
+      <option value="50">50 / page</option>
+    </select>
+    <button class="sl-btn-refresh" onclick="loadLogs()"><i class="fas fa-rotate-right"></i> Refresh</button>
+    <button class="sl-btn-export"  onclick="doExport()"><i class="fas fa-file-csv"></i> Export CSV</button>
+  </div>
+
+  <div class="sl-table-card fade-in">
+    <table class="sl-table">
+      <thead>
+        <tr>
+          <th onclick="sortBy('created_at')">Timestamp   <span class="sort-icon" id="sort-created_at">↕</span></th>
+          <th onclick="sortBy('severity')">Severity     <span class="sort-icon" id="sort-severity">↕</span></th>
+          <th onclick="sortBy('category')">Category     <span class="sort-icon" id="sort-category">↕</span></th>
+          <th onclick="sortBy('event_type')">Event       <span class="sort-icon" id="sort-event_type">↕</span></th>
+          <th onclick="sortBy('ip_address')">IP Address  <span class="sort-icon" id="sort-ip_address">↕</span></th>
+          <th>Browser / OS</th>
+        </tr>
+      </thead>
+      <tbody id="log-body">
+        <tr><td colspan="6" class="sl-empty"><span class="sl-spinner"></span> DB se data aa raha hai…</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sl-detail-panel" id="detailPanel">
+    <div class="sl-detail-title">
+      <i class="fas fa-circle-info" style="color:var(--blue);"></i>
+      Event Detail
+      <button onclick="closeDetail()" style="margin-left:auto;background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:18px;line-height:1;">×</button>
+    </div>
+    <div class="sl-detail-grid" id="detailGrid"></div>
+  </div>
+
+  <div class="sl-footer">
+    <span id="pg-info">—</span>
+    <div class="sl-pg-btns">
+      <button class="sl-pg-btn" id="pg-first" onclick="goPage(1)">« First</button>
+      <button class="sl-pg-btn" id="pg-prev"  onclick="goPage(currentPage-1)">← Prev</button>
+      <button class="sl-pg-btn" id="pg-next"  onclick="goPage(currentPage+1)">Next →</button>
+      <button class="sl-pg-btn" id="pg-last"  onclick="goPage(totalPages)">Last »</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Clock ────────────────────────────────────────────
+setInterval(() => {
+  const el = document.getElementById('sl-clock');
+  if (el) el.textContent = new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}, 1000);
+
+// ── Nav scroll ───────────────────────────────────────
+window.addEventListener('scroll', () => {
+  document.getElementById('mainNav').classList.toggle('scrolled', window.scrollY > 10);
+});
+
+// ── Dropdown ─────────────────────────────────────────
+function toggleDropdown() { document.getElementById('profileDropdown').classList.toggle('open'); }
+document.addEventListener('click', e => {
+  if (!document.getElementById('profileWrap').contains(e.target))
+    document.getElementById('profileDropdown').classList.remove('open');
+});
+
+// ── Theme ─────────────────────────────────────────────
+let isLight = false;
+function toggleTheme() {
+  isLight = !isLight;
+  document.body.classList.toggle('light', isLight);
+  document.getElementById('themeIcon').className = isLight ? 'fas fa-moon' : 'fas fa-sun';
+  document.getElementById('themeLabel').textContent = isLight ? 'Switch to Dark' : 'Switch to Light';
+  showToast(isLight ? 'Light mode on' : 'Dark mode on');
+}
+
+// ── Toast ─────────────────────────────────────────────
+let _tt;
+function showToast(msg, err=false) {
+  const t   = document.getElementById('toast');
+  const ico = document.getElementById('toastIcon');
+  document.getElementById('toastMsg').textContent = msg;
+  t.style.borderLeftColor = err ? 'var(--red)'   : 'var(--accent)';
+  ico.className           = err ? 'fas fa-triangle-exclamation' : 'fas fa-check-circle';
+  ico.style.color         = err ? 'var(--red)'   : 'var(--accent)';
+  t.classList.add('show');
+  clearTimeout(_tt);
+  _tt = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ── Fade animations ────────────────────────────────────
+function checkFade() {
+  document.querySelectorAll('.fade-in').forEach(el => {
+    if (el.getBoundingClientRect().top < window.innerHeight - 40)
+      el.classList.add('visible');
+  });
+}
+window.addEventListener('scroll', checkFade);
+setTimeout(checkFade, 100);
+
+// ── STATE ──────────────────────────────────────────────
+let currentPage = 1, totalPages = 1;
+let sortCol = 'created_at', sortDir = 'DESC';
+let filterTimer = null;
+let selectedTr  = null;
+let exportCache = [];
+
+// ── LOAD LOGS FROM FLASK ───────────────────────────────
+async function loadLogs(forExport=false) {
+  if (!forExport) {
+    document.getElementById('log-body').innerHTML =
+      '<tr><td colspan="6" class="sl-empty"><span class="sl-spinner"></span> DB se data aa raha hai…</td></tr>';
+  }
+
+  const search = document.getElementById('sl-search').value.trim();
+  const sev    = document.getElementById('sl-sev').value;
+  const cat    = document.getElementById('sl-cat').value;
+  const limit  = forExport ? 9999 : parseInt(document.getElementById('sl-per').value);
+
+  const params = new URLSearchParams({
+    page:     forExport ? 1 : currentPage,
+    limit,
+    sort_by:  sortCol,
+    sort_dir: sortDir,
+  });
+  if (search) params.set('search',   search);
+  if (sev)    params.set('severity', sev);
+  if (cat)    params.set('category', cat);
+
+  try {
+    const res = await fetch(`/api/security-logs?${params}`);
+    if (res.status === 401) { window.location.href = '/login'; return; }
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+
+    const data = await res.json();
+
+    if (forExport) { exportCache = data.logs; writeCSV(); return; }
+
+    // Stats update
+    const s = data.stats;
+    document.getElementById('st-total').textContent = s.total    || 0;
+    document.getElementById('st-crit').textContent  = s.critical || 0;
+    document.getElementById('st-warn').textContent  = s.warning  || 0;
+    document.getElementById('st-info').textContent  = s.info     || 0;
+    document.getElementById('st-ok').textContent    = s.success  || 0;
+    document.getElementById('critBadge').textContent = s.critical || 0;
+
+    // Pagination
+    const pg = data.pagination;
+    totalPages  = pg.pages  || 1;
+    currentPage = pg.page   || 1;
+    document.getElementById('pg-info').textContent =
+      `Page ${pg.page} / ${pg.pages}  (${pg.total} events)`;
+    ['pg-first','pg-prev'].forEach(id => document.getElementById(id).disabled = currentPage <= 1);
+    ['pg-next','pg-last'].forEach(id  => document.getElementById(id).disabled = currentPage >= totalPages);
+
+    renderRows(data.logs);
+
+  } catch(e) {
+    console.error(e);
+    document.getElementById('log-body').innerHTML =
+      '<tr><td colspan="6" class="sl-empty">⚠️ Logs load nahi ho paye — app.py chal raha hai kya?</td></tr>';
+  }
+}
+
+// ── Render rows ────────────────────────────────────────
+function renderRows(logs) {
+  const tbody = document.getElementById('log-body');
+  if (!logs || !logs.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="sl-empty">Koi log nahi mila 🔍</td></tr>';
+    return;
+  }
+  tbody.innerHTML = logs.map(l => {
+    const j = encodeURIComponent(JSON.stringify(l));
+    const devBrowser = [l.device, l.browser].filter(Boolean).join(' / ') || '—';
+    return `
+    <tr onclick="selectRow(this,'${j}')" style="cursor:pointer;">
+      <td class="sl-ts">${fmtDate(l.created_at)}</td>
+      <td><span class="sl-badge sl-${esc(l.severity)}">${esc(l.severity)}</span></td>
+      <td><span class="sl-cat-tag">${esc(l.category)}</span></td>
+      <td title="${esc(l.description||l.event_type)}">${esc(l.description || l.event_type)}</td>
+      <td class="sl-ip">${esc(l.ip_address||'—')}</td>
+      <td class="sl-user">${esc(devBrowser)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Row detail panel ───────────────────────────────────
+function selectRow(tr, encoded) {
+  const l = JSON.parse(decodeURIComponent(encoded));
+  if (selectedTr === tr) { tr.classList.remove('selected'); selectedTr=null; closeDetail(); return; }
+  if (selectedTr) selectedTr.classList.remove('selected');
+  tr.classList.add('selected'); selectedTr = tr;
+
+  const fields = [
+    {lbl:'Event ID',   val:l.id},
+    {lbl:'Timestamp',  val:fmtDate(l.created_at)},
+    {lbl:'Username',   val:l.username},
+    {lbl:'Event Type', val:l.event_type},
+    {lbl:'Severity',   val:l.severity},
+    {lbl:'Category',   val:l.category},
+    {lbl:'IP Address', val:l.ip_address},
+    {lbl:'Browser',    val:l.browser},
+    {lbl:'OS',         val:l.os},
+    {lbl:'Device',     val:l.device},
+    {lbl:'Description',val:l.description},
+  ];
+  document.getElementById('detailGrid').innerHTML = fields.map(f=>`
+    <div class="sl-detail-item">
+      <div class="sl-detail-lbl">${esc(f.lbl)}</div>
+      <div class="sl-detail-val">${esc(f.val||'—')}</div>
+    </div>`).join('');
+  document.getElementById('detailPanel').classList.add('open');
+}
+function closeDetail() {
+  document.getElementById('detailPanel').classList.remove('open');
+  if (selectedTr) { selectedTr.classList.remove('selected'); selectedTr=null; }
+}
+
+// ── Sort ───────────────────────────────────────────────
+function sortBy(col) {
+  sortDir = sortCol===col ? (sortDir==='ASC'?'DESC':'ASC') : 'DESC';
+  sortCol = col;
+  document.querySelectorAll('.sort-icon').forEach(e=>e.textContent='↕');
+  document.querySelectorAll('thead th').forEach(th=>th.classList.remove('sorted'));
+  const icon = document.getElementById('sort-'+col);
+  if (icon) { icon.textContent=sortDir==='ASC'?'↑':'↓'; icon.closest('th').classList.add('sorted'); }
+  currentPage=1; loadLogs();
+}
+
+// ── Filter ─────────────────────────────────────────────
+function onFilter() {
+  currentPage=1;
+  clearTimeout(filterTimer);
+  filterTimer=setTimeout(loadLogs, 400);
+}
+
+// ── Pagination ──────────────────────────────────────────
+function goPage(p) {
+  if (p<1||p>totalPages) return;
+  currentPage=p; loadLogs();
+}
+
+// ── Export CSV ─────────────────────────────────────────
+function doExport() { loadLogs(true); }
+function writeCSV() {
+  if (!exportCache.length) { showToast('Koi data nahi export ke liye', true); return; }
+  const headers = ['id','username','event_type','severity','category','description','ip_address','browser','os','device','created_at'];
+  const rows    = [headers.join(',')].concat(
+    exportCache.map(l=>headers.map(h=>'"'+String(l[h]||'').replace(/"/g,'""')+'"').join(','))
+  );
+  const blob = new Blob([rows.join('\n')],{type:'text/csv'});
+  const url  = URL.createObjectURL(blob);
+  const a    = Object.assign(document.createElement('a'),{href:url,download:`securef-log-${Date.now()}.csv`});
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+  showToast('✅ CSV exported!');
+}
+
+// ── Helpers ────────────────────────────────────────────
+function fmtDate(raw) {
+  if (!raw) return '—';
+  const d = new Date(raw);
+  return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})
+       + ' ' + d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+function esc(s) {
+  return String(s||'')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Auto refresh every 30s ─────────────────────────────
+setInterval(loadLogs, 30000);
+
+// ── INIT ───────────────────────────────────────────────
+loadLogs();
+</script>
+</body>
+</html>

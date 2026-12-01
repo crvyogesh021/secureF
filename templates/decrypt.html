@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureF — Decrypt File</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Orbitron:wght@400;600;800&family=Montserrat:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0f0a; --white: #111a11; --border: #1e2e1e; --text: #ffffff;
+  --muted: #9ab8a8; --accent: #00c853; --accent-light: rgba(0,200,83,0.12);
+  --green: #00e676; --green-light: rgba(0,230,118,0.12);
+  --red: #ff5252; --red-light: rgba(255,82,82,0.12);
+  --blue: #40c4ff; --blue-light: rgba(64,196,255,0.12);
+  --orange: #ffab40; --sidebar-width: 220px;
+}
+body.light {
+  --bg: #f0faf4; --white: #ffffff; --border: #d0e8d8; --text: #0f2318;
+  --muted: #4a7a60; --accent: #00a846; --accent-light: rgba(0,168,70,0.1);
+  --green: #00a846; --green-light: rgba(0,168,70,0.1);
+  --red: #d32f2f; --red-light: rgba(211,47,47,0.1);
+  --blue: #0d47a1; --blue-light: rgba(13,71,161,0.1);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+@keyframes gradientShift { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+@keyframes spinAnim { to { transform: rotate(360deg); } }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+@keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+@keyframes shake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-6px)} 40%,80%{transform:translateX(6px)} }
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif; color: var(--text);
+  min-height: 100vh; overflow-x: hidden;
+  background: linear-gradient(-45deg, #020d18, #041a2e, #052e2a, #061f3a, #031520, #073028, #0a1a35, #021810);
+  background-size: 400% 400%; animation: gradientShift 12s ease infinite; transition: color 0.3s;
+}
+body.light {
+  background: linear-gradient(-45deg, #e0f7f4, #ddeeff, #d0f0e8, #e8f4ff, #cff4ef, #e0eeff);
+  background-size: 400% 400%; animation: gradientShift 12s ease infinite;
+}
+nav {
+  height: 65px; background: transparent; border-bottom: none;
+  display: flex; align-items: center; padding: 0 30px;
+  position: fixed; top: 0; left: 0; width: 100%; z-index: 1000;
+  transition: transform 0.3s ease, background 0.3s ease;
+}
+nav.scrolled { background: rgba(5,15,5,0.7); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(0,200,83,0.15); }
+body.light nav.scrolled { background: rgba(240,255,244,0.88); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(0,168,70,0.2); }
+.brand { display:flex; align-items:center; gap:10px; text-decoration:none; }
+.brand-name { font-size:24px; font-weight:700; color:#2ecc71; font-family:'Orbitron',sans-serif; letter-spacing:2px; }
+.avatar { width:34px; height:34px; background:#2ecc71; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#000; font-size:13px; font-weight:700; cursor:pointer; transition:0.2s; }
+.avatar:hover { transform:scale(1.08); box-shadow:0 0 0 3px rgba(46,204,113,0.3); }
+.profile-wrap { position:relative; }
+.profile-dropdown { position:absolute; top:calc(100% + 10px); right:0; background:var(--white); border:1px solid var(--border); border-radius:14px; min-width:200px; box-shadow:0 12px 32px rgba(0,0,0,0.25); opacity:0; transform:translateY(-8px) scale(0.97); pointer-events:none; transition:0.2s; z-index:999; overflow:hidden; }
+.profile-dropdown.open { opacity:1; transform:translateY(0) scale(1); pointer-events:all; }
+.dropdown-header { display:flex; align-items:center; gap:12px; padding:14px 16px; }
+.avatar-lg { width:38px; height:38px; background:#2ecc71; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#000; font-size:14px; font-weight:700; }
+.d-name { font-size:13px; font-weight:700; color:var(--text); }
+.d-role { font-size:11px; color:var(--muted); margin-top:1px; }
+.dropdown-divider { height:1px; background:var(--border); }
+.dropdown-item { display:flex; align-items:center; gap:10px; padding:11px 16px; font-size:13px; color:var(--text); cursor:pointer; transition:background 0.15s; text-decoration:none; }
+.dropdown-item i { width:16px; text-align:center; color:var(--muted); font-size:14px; }
+.dropdown-item:hover { background:var(--bg); }
+.dropdown-item:hover i { color:var(--accent); }
+.logout-item { color:var(--red) !important; }
+.logout-item i { color:var(--red) !important; }
+.logout-item:hover { background:var(--red-light) !important; }
+
+.sidebar {
+  position: fixed; top: 65px; left: 0; width: var(--sidebar-width);
+  height: calc(100vh - 65px); background: rgba(10,20,10,0.75);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  border-right: 1px solid var(--border); display: flex; flex-direction: column;
+  padding: 14px 0; z-index: 900; overflow: hidden; overflow-y: auto;
+}
+body.light .sidebar { background: rgba(240,255,244,0.92); }
+.sidebar-section-label { font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1.2px; padding:18px 0 6px 16px; white-space:nowrap; }
+.sidebar-item { display:flex; align-items:center; gap:11px; padding:10px 0 10px 15px; font-size:13.5px; font-weight:500; color:var(--muted); cursor:pointer; border-radius:0 24px 24px 0; margin-right:10px; transition:background 0.18s,color 0.18s; text-decoration:none; position:relative; min-width:0; }
+.sidebar-item i { width:22px; text-align:center; font-size:15px; flex-shrink:0; }
+.sidebar-item span { white-space:nowrap; }
+.sidebar-item:hover { background:var(--accent-light); color:var(--text); }
+.sidebar-item:hover i { color:var(--accent); }
+.sidebar-item.active { background:var(--accent-light); color:var(--accent); font-weight:700; }
+.sidebar-item.active i { color:var(--accent); }
+.sidebar-item.active::before { content:''; position:absolute; left:0; top:20%; bottom:20%; width:3px; border-radius:0 3px 3px 0; background:var(--accent); }
+.sidebar-badge { margin-left:auto; font-size:10px; font-weight:700; background:var(--accent-light); color:var(--accent); padding:2px 7px; border-radius:10px; flex-shrink:0; white-space:nowrap; }
+.sidebar-badge.red { background:var(--red-light); color:var(--red); }
+.sidebar-divider { height:1px; background:var(--border); margin:8px 12px; }
+.sidebar-bottom { margin-top:auto; padding-top:10px; border-top:1px solid var(--border); }
+
+.page { padding: 90px 32px 28px; margin-left: var(--sidebar-width); min-height: 100vh; animation: fadeUp 0.5s ease both; box-sizing: border-box; }
+.enc-page-wrap { display:grid; grid-template-columns:1fr 390px; gap:20px; align-items:start; }
+.enc-panel { background:var(--white); border:1px solid var(--border); border-radius:16px; padding:24px; margin-bottom:18px; transition:background 0.3s,border-color 0.3s; }
+.enc-panel-title { font-size:13px; font-weight:800; color:var(--text); text-transform:uppercase; letter-spacing:.8px; display:flex; align-items:center; gap:8px; margin-bottom:18px; }
+.enc-panel-title i { color:var(--accent); font-size:14px; }
+
+.enc-dropzone { border:2px dashed var(--border); border-radius:12px; padding:36px 20px; text-align:center; cursor:pointer; background:var(--bg); transition:0.25s; position:relative; }
+.enc-dropzone:hover,.enc-dropzone.over { border-color:var(--accent); background:var(--accent-light); }
+.enc-dropzone input { display:none; }
+.enc-dropzone .dz-icon { font-size:38px; color:var(--accent); display:block; margin-bottom:12px; transition:transform 0.2s; }
+.enc-dropzone:hover .dz-icon { transform:translateY(-4px); }
+.enc-dropzone .dz-title { font-size:15px; font-weight:700; color:var(--text); margin-bottom:4px; }
+.enc-dropzone .dz-sub { font-size:12px; color:var(--muted); }
+.enc-dropzone .dz-sub b { color:var(--accent); }
+
+.enc-file-pill { display:none; align-items:center; gap:12px; background:var(--accent-light); border:1px solid var(--border); border-radius:10px; padding:10px 14px; margin-top:14px; }
+.enc-file-pill.show { display:flex; }
+.enc-file-pill i { color:var(--accent); font-size:20px; }
+.efp-name { font-size:13px; font-weight:700; color:var(--text); }
+.efp-size { font-size:11px; color:var(--muted); margin-top:2px; }
+.efp-rm { margin-left:auto; color:var(--muted); cursor:pointer; font-size:14px; transition:color 0.2s; }
+.efp-rm:hover { color:var(--red); }
+
+/* ALGO DETECT BADGE */
+.algo-detect-badge { display:none; align-items:center; gap:10px; margin-top:12px; padding:12px 14px; border-radius:10px; border:1.5px solid var(--accent); background:var(--accent-light); font-size:13px; font-weight:700; }
+.algo-detect-badge.show { display:flex; }
+.algo-detect-badge .adb-icon { font-size:20px; color:var(--accent); flex-shrink:0; }
+.adb-text { flex:1; }
+.adb-text .adb-name { font-size:13px; font-weight:800; color:var(--text); }
+.adb-text small { display:block; font-size:11px; font-weight:400; color:var(--muted); margin-top:2px; }
+.adb-badge { font-size:10px; font-weight:700; background:var(--accent); color:#000; padding:3px 8px; border-radius:10px; flex-shrink:0; }
+
+/* DETECTING SPINNER */
+.detecting-badge { display:none; align-items:center; gap:10px; margin-top:12px; padding:12px 14px; border-radius:10px; border:1px solid var(--border); background:var(--bg); font-size:12px; color:var(--muted); }
+.detecting-badge.show { display:flex; }
+.detecting-spin { width:14px; height:14px; border:2px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spinAnim 0.7s linear infinite; flex-shrink:0; }
+
+/* PROGRESS */
+.enc-progress-wrap { display:none; }
+.enc-progress-wrap.show { display:block; }
+.enc-prog-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.enc-prog-label { font-size:13px; font-weight:700; color:var(--text); display:flex; align-items:center; gap:8px; }
+.enc-prog-label .spin { width:14px; height:14px; border:2px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spinAnim 0.7s linear infinite; display:inline-block; }
+.enc-prog-pct { font-size:20px; font-weight:800; color:var(--accent); font-family:'Orbitron',sans-serif; }
+.enc-prog-bar-bg { height:10px; background:var(--border); border-radius:6px; overflow:hidden; margin-bottom:10px; }
+.enc-prog-bar-fill { height:100%; border-radius:6px; width:0%; background:linear-gradient(90deg,var(--blue),#00e5ff); transition:width 0.3s ease; }
+.enc-prog-steps { display:flex; justify-content:space-between; }
+.enc-prog-step { font-size:10px; color:var(--muted); font-weight:600; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.enc-prog-step .step-dot { width:8px; height:8px; border-radius:50%; background:var(--border); transition:background 0.3s; }
+.enc-prog-step.done .step-dot { background:var(--blue); }
+.enc-prog-step.active .step-dot { background:var(--blue); box-shadow:0 0 0 3px var(--blue-light); }
+.enc-prog-step.active { color:var(--blue); }
+.enc-time-est { font-size:11px; color:var(--muted); margin-top:8px; text-align:center; }
+
+.enc-error-box { display:none; background:var(--red-light); border:1.5px solid var(--red); border-radius:12px; padding:14px 16px; margin-top:14px; color:var(--red); font-size:13px; font-weight:600; align-items:center; gap:10px; }
+.enc-error-box.show { display:flex; }
+
+.dec-result-box { display:none; }
+.dec-result-box.show { display:block; }
+.dec-result-success { background:var(--green-light); border:1.5px solid var(--green); border-radius:12px; padding:20px; }
+.dec-result-header { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+.dec-result-header i { font-size:24px; color:var(--green); }
+.dec-result-header .r-title { font-size:15px; font-weight:800; color:var(--text); }
+.dec-result-header .r-sub { font-size:12px; color:var(--muted); margin-top:2px; }
+.dec-result-details { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+.dec-detail-item { background:var(--bg); border-radius:8px; padding:10px 13px; border:1px solid var(--border); }
+.dec-detail-item .d-label { font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin-bottom:3px; }
+.dec-detail-item .d-value { font-size:13px; font-weight:700; color:var(--text); word-break:break-all; }
+.dec-detail-item .d-value.green { color:var(--green); }
+.dec-dl-btn { width:100%; padding:12px; border-radius:10px; border:none; background:var(--accent); color:#000; font-size:14px; font-weight:800; cursor:pointer; font-family:'Plus Jakarta Sans',sans-serif; display:flex; align-items:center; justify-content:center; gap:8px; transition:0.2s; margin-bottom:10px; }
+.dec-dl-btn:hover { opacity:0.85; transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,200,83,0.3); }
+.dec-again-btn { width:100%; padding:11px; border-radius:9px; border:1.5px solid var(--accent); background:transparent; color:var(--accent); font-size:13px; font-weight:700; cursor:pointer; font-family:'Plus Jakarta Sans',sans-serif; display:flex; align-items:center; justify-content:center; gap:8px; transition:0.2s; margin-top:8px; }
+.dec-again-btn:hover { background:var(--accent-light); }
+
+.dec-submit-btn { width:100%; padding:13px; border-radius:11px; border:none; background:var(--blue); color:#000; font-size:15px; font-weight:800; cursor:pointer; font-family:'Plus Jakarta Sans',sans-serif; display:flex; align-items:center; justify-content:center; gap:9px; transition:0.25s; position:relative; overflow:hidden; }
+body.light .dec-submit-btn { color:#fff; }
+.dec-submit-btn::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.18),transparent); transform:translateX(-100%); transition:.5s; }
+.dec-submit-btn:hover::after { transform:translateX(100%); }
+.dec-submit-btn:hover { box-shadow:0 8px 24px rgba(64,196,255,0.4); transform:translateY(-2px); }
+.dec-submit-btn:disabled { opacity:0.45; cursor:not-allowed; transform:none; box-shadow:none; }
+
+.enc-settings-panel { position:sticky; top:90px; }
+.enc-label { display:block; font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.7px; margin-bottom:8px; }
+.enc-input-field { width:100%; padding:10px 13px; background:var(--bg); border:1.5px solid var(--border); border-radius:9px; font-size:13px; color:var(--text); font-family:'Plus Jakarta Sans',sans-serif; outline:none; transition:border-color 0.2s,box-shadow 0.2s; margin-bottom:16px; }
+.enc-input-field:focus { border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-light); }
+.enc-input-field.shake { animation:shake 0.4s ease; border-color:var(--red) !important; }
+.enc-pw-wrap { position:relative; margin-bottom:16px; }
+.enc-pw-wrap .enc-input-field { margin-bottom:0; padding-right:42px; }
+.enc-pw-eye { position:absolute; right:13px; top:50%; transform:translateY(-50%); color:var(--muted); cursor:pointer; font-size:14px; transition:color 0.2s; }
+.enc-pw-eye:hover { color:var(--blue); }
+
+/* ALGO CARDS */
+.algo-cards { display:flex; flex-direction:column; gap:8px; margin-bottom:16px; }
+.algo-opt { display:flex; align-items:center; gap:12px; padding:11px 14px; border-radius:10px; border:2px solid var(--border); cursor:pointer; background:var(--bg); transition:0.2s; position:relative; }
+.algo-opt:hover { border-color:var(--blue); background:var(--blue-light); }
+.algo-opt.sel { border-color:var(--blue); background:var(--blue-light); }
+.algo-opt .ao-icon { font-size:18px; color:var(--muted); flex-shrink:0; transition:color 0.2s; }
+.algo-opt.sel .ao-icon { color:var(--blue); }
+.ao-name { font-size:13px; font-weight:700; color:var(--text); }
+.ao-desc { font-size:10px; color:var(--muted); margin-top:1px; }
+.algo-opt.sel .ao-name { color:var(--blue); }
+.ao-badge { margin-left:auto; font-size:10px; font-weight:700; padding:2px 8px; border-radius:20px; background:var(--blue-light); color:var(--blue); flex-shrink:0; }
+.ao-auto { font-size:9px; font-weight:700; background:var(--accent); color:#000; padding:2px 6px; border-radius:10px; flex-shrink:0; }
+
+/* PRIVATE KEY SECTION */
+.hybrid-section { display:none; }
+.hybrid-section.show { display:block; }
+.key-upload-label { display:flex; align-items:center; gap:8px; padding:11px 14px; border:1.5px dashed var(--border); border-radius:10px; cursor:pointer; font-size:13px; color:var(--muted); transition:0.2s; background:var(--bg); margin-bottom:8px; }
+.key-upload-label:hover { border-color:var(--blue); color:var(--blue); background:var(--blue-light); }
+.key-upload-label input { display:none; }
+.key-upload-label i { color:var(--blue); font-size:16px; }
+.key-file-name { font-size:11px; color:var(--green); margin-bottom:12px; padding-left:4px; min-height:16px; }
+
+.enc-hint-sm { font-size:11px; color:var(--muted); line-height:1.7; }
+.enc-sep { height:1px; background:var(--border); margin:16px 0; }
+
+/* TOAST */
+.toast { position:fixed; bottom:28px; right:28px; background:var(--white); border:1px solid var(--border); border-left:4px solid var(--accent); padding:12px 18px; border-radius:10px; font-size:13px; color:var(--text); box-shadow:0 8px 24px rgba(0,0,0,0.2); display:flex; align-items:center; gap:10px; transform:translateX(120%); transition:transform 0.4s ease; z-index:9999; }
+.toast.show { transform:translateX(0); }
+.toast i { color:var(--accent); }
+.toast.error { border-left-color:var(--red); }
+.toast.error i { color:var(--red); }
+
+.live-time { font-family:'Montserrat',monospace; font-size:13px; color:var(--muted); background:var(--white); border:1px solid var(--border); padding:6px 14px; border-radius:20px; display:flex; align-items:center; gap:7px; }
+.live-dot { width:7px; height:7px; background:var(--accent); border-radius:50%; animation:blink 1.5s infinite; }
+.page-topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; }
+.page-topbar h1 { font-size:22px; font-weight:700; color:var(--text); }
+.page-topbar h1 span { color:var(--blue); }
+.page-topbar p { font-size:13px; color:var(--muted); margin-top:3px; }
+
+@media(max-width:900px) {
+  .enc-page-wrap { grid-template-columns:1fr; }
+  .enc-settings-panel { position:static; }
+  .dec-result-details { grid-template-columns:1fr; }
+}
+@media(max-width:600px) {
+  .sidebar { width:52px; }
+  .sidebar .sidebar-section-label,.sidebar .sidebar-item span,.sidebar .sidebar-badge { opacity:0; pointer-events:none; }
+  .page { margin-left:52px; padding:90px 14px 28px; }
+}
+</style>
+</head>
+<body>
+
+<nav id="mainNav">
+  <a href="/dashboard" class="brand"><span class="brand-name">SecureF</span></a>
+  <div class="profile-wrap" id="profileWrap" style="margin-left:auto;">
+    <div class="avatar" onclick="toggleDropdown()" title="Profile">{{ username[0].upper() if username else 'U' }}</div>
+    <div class="profile-dropdown" id="profileDropdown">
+      <div class="dropdown-header">
+        <div class="avatar-lg">{{ username[0].upper() if username else 'U' }}</div>
+        <div>
+          <div class="d-name">{{ username if username else 'User' }}</div>
+          <div class="d-role">Secure Member</div>
+        </div>
+      </div>
+      <div class="dropdown-divider"></div>
+      <div class="dropdown-item" onclick="toggleTheme()">
+        <i class="fas fa-sun" id="themeIcon"></i><span id="themeLabel">Switch to Light</span>
+      </div>
+      <div class="dropdown-divider"></div>
+      <a href="/my-files" class="dropdown-item"><i class="fas fa-folder-open"></i><span>My Files</span></a>
+      <div class="dropdown-divider"></div>
+      <a href="/logout" class="dropdown-item logout-item"><i class="fas fa-sign-out-alt"></i><span>Logout</span></a>
+    </div>
+  </div>
+</nav>
+
+<aside class="sidebar">
+  <div class="sidebar-section-label">Main</div>
+  <a href="/dashboard" class="sidebar-item"><i class="fas fa-gauge-high"></i><span>Dashboard</span></a>
+  <!--<a href="#" class="sidebar-item"><i class="fas fa-chart-line"></i><span>Analytics</span><span class="sidebar-badge">New</span></a>-->
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-section-label">File Actions</div>
+  <a href="/encrypt" class="sidebar-item"><i class="fas fa-lock"></i><span>Encrypt File</span></a>
+  <a href="/decrypt" class="sidebar-item active"><i class="fas fa-unlock-alt"></i><span>Decrypt File</span></a>
+  <a href="/my-files" class="sidebar-item"><i class="fas fa-folder-open"></i><span>My Files</span></a>
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-section-label">Security</div>
+  <a href="/security_log" class="sidebar-item"><i class="fas fa-shield-halved"></i><span>Security Log</span><span class="sidebar-badge red">2</span></a>
+  <!--<a href="#" class="sidebar-item"><i class="fas fa-key"></i><span>Key Manager</span></a>
+  <a href="#" class="sidebar-item"><i class="fas fa-bell"></i><span>Alerts</span></a>-->
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-bottom">
+    <a href="/logout" class="sidebar-item" style="color:var(--red);">
+      <i class="fas fa-sign-out-alt" style="color:var(--red);"></i><span>Logout</span>
+    </a>
+  </div>
+</aside>
+
+<div class="toast" id="toast"><i class="fas fa-check-circle" id="toastIcon"></i><span id="toastMsg"></span></div>
+
+<div class="page">
+  <div class="page-topbar">
+    <div>
+      <h1><span>Decrypt</span> Your File</h1>
+      <p>Unlock your encrypted files securely.</p>
+    </div>
+    <div class="live-time"><span class="live-dot"></span><span id="liveClock">--:--:--</span></div>
+  </div>
+
+  <div class="enc-page-wrap">
+
+    <!-- LEFT -->
+    <div class="enc-left">
+
+      <div class="enc-panel">
+        <div class="enc-panel-title"><i class="fas fa-file-import"></i> Upload Encrypted File</div>
+        <div class="enc-dropzone" id="decDropzone"
+          onclick="document.getElementById('decFileIn').click()"
+          ondragover="decDragOver(event)" ondragleave="decDragLeave()" ondrop="decDrop(event)">
+          <input type="file" id="decFileIn" onchange="decFileSelected(this)">
+          <i class="fas fa-file-lock dz-icon"></i>
+          <div class="dz-title">Drop your encrypted file here</div>
+          <div class="dz-sub">or <b>click to browse</b> — .enc, .aes, .bin, .sec</div>
+        </div>
+
+        <div class="enc-file-pill" id="decFilePill">
+          <i class="fas fa-file-lock"></i>
+          <div>
+            <div class="efp-name" id="decFName">—</div>
+            <div class="efp-size" id="decFSize">—</div>
+          </div>
+          <span class="efp-rm" onclick="decRemoveFile()" title="Remove"><i class="fas fa-xmark"></i></span>
+        </div>
+
+        <!-- Detecting spinner -->
+        <div class="detecting-badge" id="detectingBadge">
+          <div class="detecting-spin"></div>
+          <span>Detecting algorithm from file...</span>
+        </div>
+
+        <!-- Auto-detected algo badge (left panel) -->
+        <div class="algo-detect-badge" id="algoDetectBadge">
+          <i class="fas fa-wand-magic-sparkles adb-icon"></i>
+          <div class="adb-text">
+            <div class="adb-name" id="algoDetectName">—</div>
+            <small id="algoDetectSub">Detected from encrypted file header</small>
+          </div>
+          <span class="adb-badge" id="algoDetectSource">Auto</span>
+        </div>
+
+        <div class="enc-error-box" id="decErrorBox">
+          <i class="fas fa-circle-exclamation"></i>
+          <span id="decErrorMsg">Something went wrong.</span>
+        </div>
+      </div>
+
+      <button class="dec-submit-btn" id="decSubmitBtn" onclick="startDecryption()">
+        <i class="fas fa-unlock-alt"></i> Decrypt File
+      </button>
+
+      <div class="enc-panel" style="margin-top:18px;">
+        <div class="enc-panel-title"><i class="fas fa-circle-notch"></i> Decryption Progress</div>
+        <div class="enc-progress-wrap" id="decProgressWrap">
+          <div class="enc-prog-header">
+            <div class="enc-prog-label">
+              <span class="spin" id="progSpinner"></span>
+              <span id="progStepLabel">Initializing...</span>
+            </div>
+            <div class="enc-prog-pct" id="progPct">0%</div>
+          </div>
+          <div class="enc-prog-bar-bg"><div class="enc-prog-bar-fill" id="progBarFill"></div></div>
+          <div class="enc-prog-steps">
+            <div class="enc-prog-step" id="ps1"><div class="step-dot"></div>Verify</div>
+            <div class="enc-prog-step" id="ps2"><div class="step-dot"></div>KeyDerive</div>
+            <div class="enc-prog-step" id="ps3"><div class="step-dot"></div>Decrypt</div>
+            <div class="enc-prog-step" id="ps4"><div class="step-dot"></div>Integrity</div>
+            <div class="enc-prog-step" id="ps5"><div class="step-dot"></div>Done</div>
+          </div>
+          <div class="enc-time-est" id="decTimeEst">Sending to server...</div>
+        </div>
+        <div style="color:var(--muted);font-size:12px;text-align:center;padding:12px 0;" id="decProgressIdle">
+          <i class="fas fa-unlock-alt" style="font-size:20px;margin-bottom:8px;display:block;color:var(--border);"></i>
+          Progress will appear here after you click Decrypt
+        </div>
+      </div>
+
+      <div class="enc-panel dec-result-box" id="decResultBox" style="margin-top:0;">
+        <div class="dec-result-success">
+          <div class="dec-result-header">
+            <i class="fas fa-circle-check"></i>
+            <div>
+              <div class="r-title">File Decrypted Successfully!</div>
+              <div class="r-sub" id="decResultSub">Your file is ready.</div>
+            </div>
+          </div>
+          <div class="dec-result-details">
+            <div class="dec-detail-item"><div class="d-label">Encrypted File</div><div class="d-value" id="rEncFile">—</div></div>
+            <div class="dec-detail-item"><div class="d-label">Decrypted File</div><div class="d-value green" id="rDecFile">—</div></div>
+            <div class="dec-detail-item"><div class="d-label">Algorithm Used</div><div class="d-value green" id="rAlgo">—</div></div>
+            <div class="dec-detail-item"><div class="d-label">Time Taken</div><div class="d-value green" id="rTime">—</div></div>
+            <div class="dec-detail-item"><div class="d-label">Integrity</div><div class="d-value green">Verified</div></div>
+            <div class="dec-detail-item"><div class="d-label">Status</div><div class="d-value green">Unlocked</div></div>
+          </div>
+          <button class="dec-dl-btn" onclick="downloadDecrypted()"><i class="fas fa-download"></i> Download Decrypted File</button>
+          <button class="dec-again-btn" onclick="decryptAnother()"><i class="fas fa-plus"></i> Decrypt Another File</button>
+        </div>
+      </div>
+
+    </div><!-- /left -->
+
+    <!-- RIGHT -->
+    <div class="enc-settings-panel">
+
+      <!-- ALGO PANEL -->
+      <div class="enc-panel">
+        <div class="enc-panel-title"><i class="fas fa-microchip"></i> Encryption Algorithm</div>
+
+        <div id="algoNoFilePlaceholder" style="font-size:12px;color:var(--muted);padding:10px 12px;background:var(--bg);border-radius:8px;border:1px solid var(--border);">
+          <i class="fas fa-file-arrow-up" style="color:var(--accent);margin-right:6px;"></i>
+          Upload a file — algorithm will be detected automatically from file contents.
+        </div>
+
+        <div class="algo-cards" id="algoCards" style="display:none;">
+          <div class="algo-opt" id="opt-AES" onclick="selectAlgo('AES')">
+            <i class="fas fa-shield-halved ao-icon"></i>
+            <div><div class="ao-name">AES-256-GCM</div><div class="ao-desc">Symmetric · Password based</div></div>
+            <span class="ao-badge">Default</span>
+          </div>
+          <div class="algo-opt" id="opt-CHACHA" onclick="selectAlgo('CHACHA')">
+            <i class="fas fa-bolt ao-icon"></i>
+            <div><div class="ao-name">ChaCha20-Poly1305</div><div class="ao-desc">Stream cipher · Password based</div></div>
+          </div>
+          <div class="algo-opt" id="opt-HYBRID" onclick="selectAlgo('HYBRID')">
+            <i class="fas fa-key ao-icon"></i>
+            <div><div class="ao-name">RSA + AES Hybrid</div><div class="ao-desc">Asymmetric · Private key required</div></div>
+          </div>
+        </div>
+
+        <input type="hidden" id="selAlgoServer" value="AES">
+        <input type="hidden" id="selAlgoDisplay" value="AES-256-GCM">
+      </div>
+
+      <!-- PASSWORD / KEY PANEL -->
+      <div class="enc-panel">
+        <div class="enc-panel-title"><i class="fas fa-key"></i> Password &amp; Key</div>
+
+        <!-- AES / ChaCha password -->
+        <div id="pwSection">
+          <label class="enc-label">Decryption Password</label>
+          <div class="enc-pw-wrap">
+            <input type="password" class="enc-input-field" id="decPwField" placeholder="Enter your decryption password...">
+            <span class="enc-pw-eye" onclick="togglePw('decPwField', this)"><i class="fas fa-eye"></i></span>
+          </div>
+        </div>
+
+        <!-- RSA Hybrid fields -->
+        <div class="hybrid-section" id="hybridSection">
+          <!-- Private key file upload -->
+          <label class="enc-label">Private Key File (.pem)</label>
+          <label class="key-upload-label" id="privKeyUploadLabel">
+            <i class="fas fa-file-shield"></i>
+            <span id="privKeyLabelText">Click to upload private key (.pem)</span>
+            <input type="file" id="privKeyIn" accept=".pem,.key" onchange="privKeySelected(this)">
+          </label>
+          <div class="key-file-name" id="privKeyFileName"></div>
+
+          <!-- Private key password — needed to unlock password-protected .pem -->
+          <label class="enc-label">Private Key Password</label>
+          <div class="enc-pw-wrap">
+            <input type="password" class="enc-input-field" id="privKeyPwField"
+              placeholder="Password used when generating keys...">
+            <span class="enc-pw-eye" onclick="togglePw('privKeyPwField', this)"><i class="fas fa-eye"></i></span>
+          </div>
+        </div>
+
+        <div class="enc-sep"></div>
+        <div class="enc-hint-sm">
+          <i class="fas fa-circle-info" style="color:var(--blue);margin-right:4px;"></i>
+          Algorithm is detected automatically from the file. For RSA-encrypted files, upload your <strong>.pem private key</strong> and enter the password you used during key generation.
+        </div>
+      </div>
+
+    </div><!-- /right -->
+  </div>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let decFile           = null;
+let decStartTime      = null;
+let decryptedBlob     = null;
+let decryptedFilename = '';
+let detectController  = null;   // AbortController for detect requests
+
+const ALGO_MAP = {
+  'AES':    { display: 'AES-256-GCM',       desc: 'Symmetric · Password based',    icon: 'fa-shield-halved' },
+  'CHACHA': { display: 'ChaCha20-Poly1305', desc: 'Stream cipher · Password based', icon: 'fa-bolt' },
+  'HYBRID': { display: 'RSA + AES Hybrid',  desc: 'Asymmetric · Private key',       icon: 'fa-key' },
+};
+
+// ─── NAVBAR SCROLL ───────────────────────────────────────────────────────────
+(function(){
+  const nav = document.getElementById('mainNav');
+  window.addEventListener('scroll', () => nav.classList.toggle('scrolled', window.scrollY > 10));
+})();
+
+// ─── LIVE CLOCK ──────────────────────────────────────────────────────────────
+function updateClock() {
+  document.getElementById('liveClock').textContent =
+    new Date().toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+}
+setInterval(updateClock, 1000); updateClock();
+
+// ─── THEME ───────────────────────────────────────────────────────────────────
+let isLight = false;
+function toggleTheme() {
+  isLight = !isLight;
+  document.body.classList.toggle('light', isLight);
+  document.getElementById('themeIcon').className    = isLight ? 'fas fa-moon' : 'fas fa-sun';
+  document.getElementById('themeLabel').textContent = isLight ? 'Switch to Dark' : 'Switch to Light';
+  showToast(isLight ? 'Light mode on' : 'Dark mode on');
+}
+
+// ─── DROPDOWN ────────────────────────────────────────────────────────────────
+function toggleDropdown() { document.getElementById('profileDropdown').classList.toggle('open'); }
+document.addEventListener('click', function(e) {
+  if (!document.getElementById('profileWrap').contains(e.target))
+    document.getElementById('profileDropdown').classList.remove('open');
+});
+
+// ─── TOAST ───────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, isError) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.toggle('error', !!isError);
+  document.getElementById('toastIcon').className = isError ? 'fas fa-circle-exclamation' : 'fas fa-check-circle';
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ─── ERROR BOX ───────────────────────────────────────────────────────────────
+function showError(msg) {
+  document.getElementById('decErrorMsg').textContent = msg;
+  document.getElementById('decErrorBox').classList.add('show');
+  showToast(msg, true);
+}
+function hideError() { document.getElementById('decErrorBox').classList.remove('show'); }
+
+// ─── FILE HANDLING ───────────────────────────────────────────────────────────
+function decFileSelected(inp) { if (inp.files[0]) setDecFile(inp.files[0]); }
+
+function setDecFile(f) {
+  decFile = f;
+  document.getElementById('decFName').textContent = f.name;
+  document.getElementById('decFSize').textContent = fmtFileSize(f.size);
+  document.getElementById('decFilePill').classList.add('show');
+  hideError();
+  decryptedBlob = null;
+  document.getElementById('decResultBox').classList.remove('show');
+  detectAlgoFromServer(f);
+}
+
+function decRemoveFile() {
+  if (detectController) { detectController.abort(); detectController = null; }
+  decFile = null;
+  document.getElementById('decFileIn').value = '';
+  document.getElementById('decFilePill').classList.remove('show');
+  decryptedBlob = null;
+  document.getElementById('decResultBox').classList.remove('show');
+  resetAlgoPanel();
+}
+
+function decDragOver(e)  { e.preventDefault(); document.getElementById('decDropzone').classList.add('over'); }
+function decDragLeave()  { document.getElementById('decDropzone').classList.remove('over'); }
+function decDrop(e) {
+  e.preventDefault();
+  document.getElementById('decDropzone').classList.remove('over');
+  const f = e.dataTransfer.files[0];
+  if (f) setDecFile(f);
+}
+function fmtFileSize(b) {
+  if (b < 1024)    return b + ' B';
+  if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+  return (b / 1048576).toFixed(2) + ' MB';
+}
+
+// ─── ALGO DETECTION — calls /api/detect-algo with the file ───────────────────
+async function detectAlgoFromServer(file) {
+  // Cancel any previous detect request
+  if (detectController) detectController.abort();
+  detectController = new AbortController();
+
+  // Show detecting spinner, hide badge
+  document.getElementById('detectingBadge').classList.add('show');
+  document.getElementById('algoDetectBadge').classList.remove('show');
+  document.getElementById('algoNoFilePlaceholder').style.display = 'none';
+  document.getElementById('algoCards').style.display = 'none';
+
+  try {
+    const fd = new FormData();
+    fd.append('file', file);
+
+    const resp = await fetch('/api/detect-algo', {
+      method: 'POST',
+      body:   fd,
+      signal: detectController.signal,
+    });
+
+    if (!resp.ok) throw new Error('detect failed');
+    const data = await resp.json();
+    const algo = data.algorithm || 'AES';
+
+    document.getElementById('detectingBadge').classList.remove('show');
+
+    // Show algo cards + pre-select detected
+    document.getElementById('algoCards').style.display = 'flex';
+    selectAlgo(algo);
+
+    // Remove old auto badge, add to detected card
+    document.querySelectorAll('.ao-auto').forEach(el => el.remove());
+    const detectedCard = document.getElementById('opt-' + algo);
+    if (detectedCard) {
+      const badge = document.createElement('span');
+      badge.className   = 'ao-auto';
+      badge.textContent = 'Auto';
+      detectedCard.appendChild(badge);
+    }
+
+    // Left panel badge
+    const info = ALGO_MAP[algo];
+    document.getElementById('algoDetectName').textContent = info.display;
+    document.getElementById('algoDetectSub').textContent  =
+      data.source === 'magic_header'
+        ? 'Detected from encrypted file header (reliable)'
+        : 'Detected from filename (fallback)';
+    document.getElementById('algoDetectSource').textContent =
+      data.source === 'magic_header' ? 'Auto' : 'Fallback';
+    document.getElementById('algoDetectBadge').classList.add('show');
+
+  } catch (err) {
+    if (err.name === 'AbortError') return;
+    // Fallback: detect from filename
+    document.getElementById('detectingBadge').classList.remove('show');
+    const algo = detectAlgoFromFilename(file.name);
+    document.getElementById('algoCards').style.display = 'flex';
+    selectAlgo(algo);
+    document.getElementById('algoDetectName').textContent = ALGO_MAP[algo].display;
+    document.getElementById('algoDetectSub').textContent  = 'Detected from filename (fallback)';
+    document.getElementById('algoDetectSource').textContent = 'Fallback';
+    document.getElementById('algoDetectBadge').classList.add('show');
+  }
+}
+
+// Filename-based fallback (if server unreachable)
+function detectAlgoFromFilename(name) {
+  const n = (name || '').toLowerCase();
+  if (n.includes('chacha') || n.includes('cc20'))  return 'CHACHA';
+  if (n.includes('hybrid') || n.includes('rsa'))   return 'HYBRID';
+  return 'AES';
+}
+
+// ─── ALGO SELECTION (manual card click) ──────────────────────────────────────
+function selectAlgo(val) {
+  document.querySelectorAll('.algo-opt').forEach(el => el.classList.remove('sel'));
+  const card = document.getElementById('opt-' + val);
+  if (card) card.classList.add('sel');
+
+  document.getElementById('selAlgoServer').value  = val;
+  document.getElementById('selAlgoDisplay').value = ALGO_MAP[val].display;
+
+  const isHybrid = (val === 'HYBRID');
+  document.getElementById('pwSection').style.display = isHybrid ? 'none' : 'block';
+  document.getElementById('hybridSection').classList.toggle('show', isHybrid);
+}
+
+function resetAlgoPanel() {
+  document.getElementById('algoNoFilePlaceholder').style.display = 'block';
+  document.getElementById('algoCards').style.display             = 'none';
+  document.getElementById('detectingBadge').classList.remove('show');
+  document.getElementById('algoDetectBadge').classList.remove('show');
+  document.getElementById('selAlgoServer').value  = 'AES';
+  document.getElementById('selAlgoDisplay').value = 'AES-256-GCM';
+  document.getElementById('pwSection').style.display = 'block';
+  document.getElementById('hybridSection').classList.remove('show');
+  document.querySelectorAll('.algo-opt').forEach(el => el.classList.remove('sel'));
+  document.querySelectorAll('.ao-auto').forEach(el => el.remove());
+}
+
+// ─── PRIVATE KEY ─────────────────────────────────────────────────────────────
+function privKeySelected(inp) {
+  if (inp.files[0]) {
+    document.getElementById('privKeyFileName').textContent = '✓ ' + inp.files[0].name;
+    document.getElementById('privKeyLabelText').textContent = inp.files[0].name;
+  }
+}
+
+// ─── PASSWORD TOGGLE ─────────────────────────────────────────────────────────
+function togglePw(fieldId, btn) {
+  const inp = document.getElementById(fieldId);
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  btn.querySelector('i').className = inp.type === 'password' ? 'fas fa-eye' : 'fas fa-eye-slash';
+}
+
+// ─── PROGRESS ────────────────────────────────────────────────────────────────
+function setProgress(pct, label, stepId) {
+  document.getElementById('progBarFill').style.width   = pct + '%';
+  document.getElementById('progPct').textContent       = pct + '%';
+  document.getElementById('progStepLabel').textContent = label;
+  if (stepId) {
+    const all = ['ps1','ps2','ps3','ps4','ps5'];
+    const idx = all.indexOf(stepId);
+    all.forEach((id, i) => {
+      document.getElementById(id).className =
+        i < idx ? 'enc-prog-step done' : i === idx ? 'enc-prog-step active' : 'enc-prog-step';
+    });
+  }
+  document.getElementById('decTimeEst').textContent =
+    'Elapsed: ' + ((Date.now() - decStartTime) / 1000).toFixed(1) + 's';
+}
+
+// ─── MAIN DECRYPTION ─────────────────────────────────────────────────────────
+async function startDecryption() {
+  hideError();
+
+  if (!decFile) { showToast('Please select a file first', true); return; }
+
+  const algo = document.getElementById('selAlgoServer').value;
+  const pw   = document.getElementById('decPwField').value;
+
+  // Validation
+  if (algo === 'HYBRID') {
+    if (!document.getElementById('privKeyIn').files[0]) {
+      showToast('Please upload your private key (.pem) file', true); return;
+    }
+    if (!document.getElementById('privKeyPwField').value.trim()) {
+      const f = document.getElementById('privKeyPwField');
+      f.classList.add('shake');
+      setTimeout(() => f.classList.remove('shake'), 400);
+      showToast('Enter the password used when generating the key pair', true); return;
+    }
+  } else {
+    if (!pw) {
+      const f = document.getElementById('decPwField');
+      f.classList.add('shake');
+      setTimeout(() => f.classList.remove('shake'), 400);
+      showToast('Enter your decryption password', true); return;
+    }
+  }
+
+  const btn = document.getElementById('decSubmitBtn');
+  btn.disabled = true;
+  decryptedBlob = null;
+  document.getElementById('decResultBox').classList.remove('show');
+  document.getElementById('decProgressWrap').classList.add('show');
+  document.getElementById('decProgressIdle').style.display = 'none';
+  ['ps1','ps2','ps3','ps4','ps5'].forEach(id => {
+    document.getElementById(id).className = 'enc-prog-step';
+  });
+  document.getElementById('progSpinner').style.display = 'inline-block';
+  decStartTime = Date.now();
+  setProgress(10, 'Verifying file...', 'ps1');
+
+  const fd = new FormData();
+  fd.append('file', decFile);
+  fd.append('algorithm', algo);
+
+  if (algo === 'HYBRID') {
+    fd.append('private_key', document.getElementById('privKeyIn').files[0]);
+    // password = private key unlock password
+    fd.append('password', document.getElementById('privKeyPwField').value.trim());
+  } else {
+    fd.append('password', pw);
+  }
+
+  const progressSteps = [
+    { pct: 30, label: 'Sending to server...',  step: 'ps2', delay: 300  },
+    { pct: 55, label: 'Decrypting data...',    step: 'ps3', delay: 700  },
+    { pct: 80, label: 'Checking integrity...', step: 'ps4', delay: 1100 },
+  ];
+  progressSteps.forEach(s => {
+    setTimeout(() => { if (btn.disabled) setProgress(s.pct, s.label, s.step); }, s.delay);
+  });
+
+  try {
+    const response = await fetch('/decrypt', { method: 'POST', body: fd });
+
+    if (!response.ok) {
+      let errMsg  = 'Decryption failed (' + response.status + ')';
+      const rawText = await response.text();
+      try {
+        const d = JSON.parse(rawText);
+        errMsg = d.error || d.message || errMsg;
+      } catch (_) {
+        if (rawText && rawText.trim().length > 0 && rawText.trim().length < 400)
+          errMsg = rawText.trim();
+      }
+      throw new Error(errMsg);
+    }
+
+    const cd = response.headers.get('Content-Disposition') || '';
+    let dlFilename = decFile.name.replace(/\.(enc|aes|bin|sec)$/i, '');
+    const match = cd.match(/filename[^;=\n]*=(['"]*)(.*?)\1(?:[;\n]|$)/i);
+    if (match && match[2]) dlFilename = match[2].trim();
+
+    decryptedBlob     = await response.blob();
+    decryptedFilename = dlFilename;
+
+    setProgress(100, 'Decryption complete!', 'ps5');
+    document.getElementById('ps5').className = 'enc-prog-step done';
+    document.getElementById('progSpinner').style.display = 'none';
+    const totalTime = ((Date.now() - decStartTime) / 1000).toFixed(2);
+    document.getElementById('decTimeEst').textContent = 'Completed in ' + totalTime + 's';
+    showDecResult(totalTime);
+    btn.disabled = false;
+
+  } catch (err) {
+    console.error('[DECRYPT ERROR]', err);
+    document.getElementById('progSpinner').style.display = 'none';
+    document.getElementById('progStepLabel').textContent = 'Failed';
+    document.getElementById('decProgressWrap').classList.remove('show');
+    document.getElementById('decProgressIdle').style.display = 'block';
+    showError(err.message || 'Decryption failed. Check your password or private key.');
+    btn.disabled = false;
+  }
+}
+
+function showDecResult(timeTaken) {
+  const algoDisplay = document.getElementById('selAlgoDisplay').value;
+  document.getElementById('rEncFile').textContent  = decFile.name;
+  document.getElementById('rDecFile').textContent  = decryptedFilename;
+  document.getElementById('rAlgo').textContent     = algoDisplay;
+  document.getElementById('rTime').textContent     = timeTaken + 's';
+  document.getElementById('decResultSub').textContent =
+    'Decrypted with ' + algoDisplay + ' in ' + timeTaken + 's';
+  document.getElementById('decResultBox').classList.add('show');
+  showToast('File decrypted successfully!');
+}
+
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a   = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+function downloadDecrypted() {
+  if (!decryptedBlob) { showToast('No file ready — please decrypt again', true); return; }
+  triggerDownload(decryptedBlob, decryptedFilename);
+  showToast('Downloading ' + decryptedFilename + '...');
+}
+
+function decryptAnother() {
+  if (detectController) { detectController.abort(); detectController = null; }
+  decFile = null; decryptedBlob = null;
+  document.getElementById('decFileIn').value        = '';
+  document.getElementById('decPwField').value       = '';
+  document.getElementById('privKeyIn').value        = '';
+  document.getElementById('privKeyPwField').value   = '';
+  document.getElementById('privKeyFileName').textContent  = '';
+  document.getElementById('privKeyLabelText').textContent = 'Click to upload private key (.pem)';
+  document.getElementById('decFilePill').classList.remove('show');
+  document.getElementById('decResultBox').classList.remove('show');
+  document.getElementById('decProgressWrap').classList.remove('show');
+  document.getElementById('decProgressIdle').style.display = 'block';
+  resetAlgoPanel();
+  ['ps1','ps2','ps3','ps4','ps5'].forEach(id => {
+    document.getElementById(id).className = 'enc-prog-step';
+  });
+  document.getElementById('progBarFill').style.width   = '0%';
+  document.getElementById('progPct').textContent       = '0%';
+  document.getElementById('progStepLabel').textContent = 'Initializing...';
+  hideError();
+}
+
+// ─── AUTO-LOGOUT ─────────────────────────────────────────────────────────────
+const AL_WARN = 840000, AL_OUT = 900000;
+let alW, alO, alCd;
+const alEl = document.createElement('div');
+alEl.innerHTML = 'Inactivity! Logging out in <strong><span id="al-cd">60</span>s</strong>. <button onclick="al_reset()" style="margin-left:12px;padding:4px 14px;background:#fff;color:#c0392b;border:none;border-radius:5px;font-weight:bold;cursor:pointer">Stay</button>';
+Object.assign(alEl.style, { display:'none', position:'fixed', bottom:'90px', right:'30px', background:'#c0392b', color:'#fff', padding:'16px 22px', borderRadius:'10px', zIndex:'999999', fontSize:'15px', boxShadow:'0 6px 20px rgba(0,0,0,0.35)', maxWidth:'360px' });
+document.body.appendChild(alEl);
+function al_reset() {
+  clearTimeout(alW); clearTimeout(alO); clearInterval(alCd);
+  alEl.style.display = 'none';
+  fetch('/ping', { method:'POST' }).then(r => { if (r.status === 401) window.location.href = '/logout'; });
+  alW = setTimeout(() => {
+    let s = 60; alEl.style.display = 'block';
+    const cdEl = document.getElementById('al-cd'); if (cdEl) cdEl.textContent = s;
+    alCd = setInterval(() => { s--; const el = document.getElementById('al-cd'); if (el) el.textContent = s; if (s <= 0) clearInterval(alCd); }, 1000);
+  }, AL_WARN);
+  alO = setTimeout(() => { window.location.href = '/logout'; }, AL_OUT);
+}
+['mousemove','keydown','mousedown','touchstart','scroll','click']
+  .forEach(ev => document.addEventListener(ev, al_reset, { passive:true }));
+al_reset();
+</script>
+</body>
+</html>

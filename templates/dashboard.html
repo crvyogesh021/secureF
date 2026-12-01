@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureF — Dashboard</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Orbitron:wght@400;600;800&family=Montserrat:wght@300;400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+<style>
+:root {
+  --bg: #0a0f0a;
+  --white: #111a11;
+  --border: #1e2e1e;
+  --text: #ffffff;
+  --muted: #9ab8a8;
+  --accent: #00c853;
+  --accent-light: rgba(0,200,83,0.12);
+  --green: #00e676;
+  --green-light: rgba(0,230,118,0.12);
+  --red: #ff5252;
+  --red-light: rgba(255,82,82,0.12);
+  --blue: #40c4ff;
+  --blue-light: rgba(64,196,255,0.12);
+  --orange: #ffab40;
+  --grid: #1e2e1e;
+  --tick: #5a7a5a;
+  --nav-link: #ffffff;
+  --nav-link-hover-bg: rgba(255,255,255,0.15);
+  --sidebar-width: 220px;
+}
+
+body.light {
+  --bg: #f0faf4;
+  --white: #ffffff;
+  --border: #d0e8d8;
+  --text: #0f2318;
+  --muted: #4a7a60;
+  --accent: #00a846;
+  --accent-light: rgba(0,168,70,0.1);
+  --green: #00a846;
+  --green-light: rgba(0,168,70,0.1);
+  --red: #d32f2f;
+  --red-light: rgba(211,47,47,0.1);
+  --blue: #0d47a1;
+  --blue-light: rgba(13,71,161,0.1);
+  --orange: #bf360c;
+  --grid: #d8edd0;
+  --tick: #4a7a60;
+  --nav-link: #0f2318;
+  --nav-link-hover-bg: rgba(0,0,0,0.07);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+@keyframes gradientShift {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: color 0.3s;
+  background: linear-gradient(-45deg, #020d18, #041a2e, #052e2a, #061f3a, #031520, #073028, #0a1a35, #021810);
+  background-size: 400% 400%;
+  animation: gradientShift 12s ease infinite;
+}
+
+body.light {
+  background: linear-gradient(-45deg, #e0f7f4, #ddeeff, #d0f0e8, #e8f4ff, #cff4ef, #e0eeff);
+  background-size: 400% 400%;
+  animation: gradientShift 12s ease infinite;
+}
+
+nav {
+  height: 65px;
+  background: transparent;
+  border-bottom: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 30px;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%;
+  z-index: 1000;
+  transition: transform 0.3s ease, background 0.3s ease;
+}
+nav.hide { transform: translateY(-100%); }
+nav.scrolled {
+  background: rgba(5, 15, 5, 0.7);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(0,200,83,0.15);
+}
+body.light nav.scrolled {
+  background: rgba(240, 255, 244, 0.88);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(0,168,70,0.2);
+}
+
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.brand-name {
+  font-size: 24px; font-weight: 700;
+  color: #2ecc71;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 2px;
+}
+
+.nav-left { display: flex; align-items: center; gap: 0; }
+.nav-right { display: flex; align-items: center; gap: 10px; height: 100%; }
+
+.avatar {
+  width: 34px; height: 34px; background: #2ecc71; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: #000; font-size: 13px; font-weight: 700; cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.avatar:hover { transform: scale(1.08); box-shadow: 0 0 0 3px rgba(46,204,113,0.3); }
+
+.profile-wrap { position: relative; }
+.profile-dropdown {
+  position: absolute; top: calc(100% + 10px); right: 0;
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: 14px; min-width: 200px;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.25);
+  opacity: 0; transform: translateY(-8px) scale(0.97);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 999; overflow: hidden;
+}
+.profile-dropdown.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: all; }
+
+.dropdown-header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.avatar-lg {
+  width: 38px; height: 38px; background: #2ecc71; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: #000; font-size: 14px; font-weight: 700; flex-shrink: 0;
+}
+.d-name { font-size: 13px; font-weight: 700; color: var(--text); }
+.d-role { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.dropdown-divider { height: 1px; background: var(--border); margin: 0; }
+.dropdown-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 16px; font-size: 13px; color: var(--text);
+  cursor: pointer; transition: background 0.15s; text-decoration: none;
+}
+.dropdown-item i { width: 16px; text-align: center; color: var(--muted); font-size: 14px; }
+.dropdown-item:hover { background: var(--bg); }
+.dropdown-item:hover i { color: var(--accent); }
+.logout-item { color: var(--red) !important; }
+.logout-item i { color: var(--red) !important; }
+.logout-item:hover { background: var(--red-light) !important; }
+
+/* SIDEBAR */
+.sidebar {
+  position: fixed; top: 65px; left: 0;
+  width: var(--sidebar-width); height: calc(100vh - 65px);
+  background: rgba(10, 20, 10, 0.75);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  padding: 14px 0; z-index: 900;
+  overflow: hidden; overflow-y: auto;
+}
+body.light .sidebar { background: rgba(240,255,244,0.92); }
+
+.sidebar .sidebar-section-label,
+.sidebar .sidebar-item span,
+.sidebar .sidebar-badge { opacity: 1; white-space: nowrap; pointer-events: auto; }
+
+.sidebar-section-label {
+  font-size: 10px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 1.2px;
+  padding: 18px 0 6px 16px; overflow: hidden;
+}
+.sidebar-item {
+  display: flex; align-items: center; gap: 11px;
+  padding: 10px 0 10px 15px;
+  font-size: 13.5px; font-weight: 500; color: var(--muted);
+  cursor: pointer; border-radius: 0 24px 24px 0; margin-right: 10px;
+  transition: background 0.18s, color 0.18s, transform 0.18s;
+  text-decoration: none; position: relative; min-width: 0;
+}
+.sidebar-item i { width: 22px; text-align: center; font-size: 15px; flex-shrink: 0; transition: color 0.18s; }
+.sidebar-item:hover { background: var(--accent-light); color: var(--text); }
+.sidebar-item:hover i { color: var(--accent); }
+.sidebar-item.active { background: var(--accent-light); color: var(--accent); font-weight: 700; }
+.sidebar-item.active i { color: var(--accent); }
+.sidebar-item.active::before {
+  content: ''; position: absolute; left: 0; top: 20%; bottom: 20%;
+  width: 3px; border-radius: 0 3px 3px 0; background: var(--accent);
+}
+.sidebar-badge {
+  margin-left: auto; font-size: 10px; font-weight: 700;
+  background: var(--accent-light); color: var(--accent);
+  padding: 2px 7px; border-radius: 10px; flex-shrink: 0;
+}
+.sidebar-badge.red { background: var(--red-light); color: var(--red); }
+.sidebar-divider { height: 1px; background: var(--border); margin: 8px 12px; }
+.sidebar-bottom { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border); }
+
+/* PAGE SECTIONS */
+.page-section { display: none; }
+.page-section.active { display: block; }
+
+.page {
+  padding: 90px 32px 28px;
+  margin-left: var(--sidebar-width);
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+/* TOPBAR */
+.topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.topbar h1 { font-size: 24px; font-weight: 700; color: var(--text); }
+.topbar h1 span { color: var(--accent); }
+.topbar p { font-size: 14px; color: var(--muted); margin-top: 2px; }
+
+.live-time {
+  font-family: 'Montserrat', monospace; font-size: 13px; color: var(--muted);
+  background: var(--white); border: 1px solid var(--border);
+  padding: 6px 14px; border-radius: 20px;
+  display: flex; align-items: center; gap: 7px;
+}
+.live-dot { width: 7px; height: 7px; background: var(--accent); border-radius: 50%; animation: blink 1.5s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+/* STATS */
+.stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 20px; }
+.stat-card {
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: 14px; padding: 18px 20px;
+  transition: background 0.3s, border-color 0.3s, transform 0.2s, box-shadow 0.2s;
+  cursor: default;
+}
+.stat-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
+.stat-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.stat-label { font-size: 13px; font-weight: 500; color: var(--muted); }
+.stat-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+.stat-value { font-size: 26px; font-weight: 800; color: var(--text); letter-spacing: -0.5px; margin-bottom: 5px; }
+.stat-change { font-size: 12.5px; font-weight: 500; display: flex; align-items: center; gap: 4px; }
+.up { color: var(--green); }
+.down { color: var(--red); }
+
+/* CHARTS */
+.charts-row { display: grid; grid-template-columns: 1fr 320px; gap: 14px; margin-bottom: 20px; }
+.card {
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: 14px; padding: 20px;
+  transition: background 0.3s, border-color 0.3s;
+}
+.card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.card-title { font-size: 15px; font-weight: 700; color: var(--text); }
+.card-badge { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; background: var(--accent-light); color: var(--accent); }
+.chart-wrap { position: relative; height: 195px; }
+
+/* DONUT */
+.donut-wrap { display: flex; flex-direction: column; align-items: center; }
+.donut-chart-wrap { position: relative; height: 170px; width: 170px; margin: 0 auto; }
+.donut-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; }
+.donut-val { font-size: 20px; font-weight: 800; color: var(--text); }
+.donut-lbl { font-size: 11px; color: var(--muted); }
+.donut-legend { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; width: 100%; }
+.legend-item { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+.legend-left { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.legend-val { font-weight: 700; color: var(--text); font-size: 14px; }
+
+/* BOTTOM */
+.bottom-row { display: grid; grid-template-columns: 260px 1fr; gap: 14px; }
+.status-list { display: flex; flex-direction: column; gap: 10px; }
+.status-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 13px; border-radius: 10px; background: var(--bg);
+  transition: background 0.3s, transform 0.2s; cursor: default;
+}
+.status-item:hover { transform: translateX(4px); }
+.status-left { display: flex; align-items: center; gap: 10px; }
+.status-circle { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; }
+.s-green { background: var(--green-light); color: var(--green); }
+.s-blue  { background: var(--blue-light);  color: var(--blue); }
+.s-red   { background: var(--red-light);   color: var(--red); }
+.s-purple{ background: var(--accent-light);color: var(--accent); }
+.status-name { font-size: 13px; font-weight: 600; color: var(--text); }
+.status-sub  { font-size: 12px; color: var(--muted); }
+.prog-bar { width: 60px; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 3px; transition: width 1s ease; }
+
+/* TABLE */
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  font-size: 12px; font-weight: 600; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.8px;
+  padding: 0 0 11px; text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+tbody td {
+  padding: 10px 0; font-size: 14px; color: var(--text);
+  border-bottom: 1px solid var(--border); transition: color 0.3s;
+}
+tbody tr:last-child td { border: none; }
+tbody tr { transition: background 0.15s; cursor: default; }
+tbody tr:hover td { background: var(--bg); }
+
+.badge { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 6px; }
+.enc-b { background: var(--green-light); color: var(--green); }
+.dec-b { background: var(--blue-light);  color: var(--blue); }
+.ok-b  { background: var(--green-light); color: var(--green); }
+.algo-tag { font-size: 11px; color: var(--muted); background: var(--bg); padding: 2px 8px; border-radius: 4px; }
+
+/* TOAST */
+.toast {
+  position: fixed; bottom: 28px; right: 28px;
+  background: var(--white); border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  padding: 12px 18px; border-radius: 10px;
+  font-size: 13px; color: var(--text);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  display: flex; align-items: center; gap: 10px;
+  transform: translateX(120%); transition: transform 0.4s ease;
+  z-index: 9999;
+}
+.toast.show { transform: translateX(0); }
+.toast i { color: var(--accent); }
+
+/* FADE IN */
+.fade-in { opacity: 0; transform: translateY(16px); transition: opacity 0.5s ease, transform 0.5s ease; }
+.fade-in.visible { opacity: 1; transform: translateY(0); }
+
+@media (max-width: 900px) {
+  .stats { grid-template-columns: repeat(2,1fr); }
+  .charts-row { grid-template-columns: 1fr; }
+  .bottom-row { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .sidebar { width: 52px; }
+  .sidebar .sidebar-section-label,
+  .sidebar .sidebar-item span,
+  .sidebar .sidebar-badge { opacity: 0; pointer-events: none; }
+  .page { margin-left: 52px; padding: 90px 14px 28px; }
+  .stats { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+
+<body>
+<script>
+  (function() {
+    if (localStorage.getItem('sf_theme') === 'light') {
+      document.body.classList.add('light');
+    }
+  })();
+</script>
+
+<!-- NAVBAR -->
+<nav id="mainNav">
+  <div class="nav-left">
+    <a href="/" class="brand">
+      <span class="brand-name">SecureF</span>
+    </a>
+  </div>
+
+  <div class="nav-right" style="margin-left:auto;">
+    <div class="profile-wrap" id="profileWrap">
+      <div class="avatar" onclick="toggleDropdown()" title="Profile">{{ username[0].upper() if username else 'U' }}</div>
+      <div class="profile-dropdown" id="profileDropdown">
+        <div class="dropdown-header">
+          <div class="avatar-lg">{{ username[0].upper() if username else 'U' }}</div>
+          <div>
+            <div class="d-name">{{ username if username else 'User' }}</div>
+            <div class="d-role">Secure Member</div>
+          </div>
+        </div>
+        <div class="dropdown-divider"></div>
+        <div class="dropdown-item" onclick="toggleTheme()">
+          <i class="fas fa-sun" id="themeIcon"></i>
+          <span id="themeLabel">Switch to Light</span>
+        </div>
+        <div class="dropdown-divider"></div>
+        <a href="/my-files" class="dropdown-item">
+          <i class="fas fa-folder-open"></i>
+          <span>My Files</span>
+        </a>
+        <div class="dropdown-divider"></div>
+        <a href="/logout" class="dropdown-item logout-item">
+          <i class="fas fa-sign-out-alt"></i>
+          <span>Logout</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-section-label">Main</div>
+  <a href="#" class="sidebar-item active" onclick="setSection(event, 'dashboard')" data-page="dashboard">
+    <i class="fas fa-gauge-high"></i><span>Dashboard</span>
+  </a>
+  <!--<a href="#" class="sidebar-item" onclick="setSection(event, '')">
+    <i class="fas fa-chart-line"></i><span>Analytics</span>
+    <span class="sidebar-badge">New</span>
+  </a>-->
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-section-label">File Actions</div>
+  <a href="/encrypt" class="sidebar-item"><i class="fas fa-lock"></i><span>Encrypt File</span></a>
+  <a href="/decrypt" class="sidebar-item"><i class="fas fa-unlock-alt"></i><span>Decrypt File</span></a>
+  <a href="/my-files" class="sidebar-item"><i class="fas fa-folder-open"></i><span>My Files</span></a>
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-section-label">Security</div>
+  <a href="/security_log" class="sidebar-item">
+    <i class="fas fa-shield-halved"></i><span>Security Log</span>
+    <span class="sidebar-badge red">2</span>
+  </a>
+ <!-- <a href="#" class="sidebar-item" onclick="setSection(event, '')"><i class="fas fa-key"></i><span>Key Manager</span></a>
+  <a href="#" class="sidebar-item" onclick="setSection(event, '')"><i class="fas fa-bell"></i><span>Alerts</span></a>-->
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-bottom">
+    <a href="/logout" class="sidebar-item" style="color:var(--red);">
+      <i class="fas fa-sign-out-alt" style="color:var(--red);"></i><span>Logout</span>
+    </a>
+  </div>
+</aside>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><i class="fas fa-check-circle"></i> <span id="toastMsg"></span></div>
+
+<!-- Dashboard data JSON -->
+<script id="dashboardData" type="application/json">
+{
+  "total_encrypted": {{ total_enc }},
+  "week_total":      {{ week_total }},
+  "algo_aes":        {{ algo_aes }},
+  "algo_chacha":     {{ algo_chacha }},
+  "algo_hybrid":     {{ algo_hybrid }},
+  "algo_total":      {{ algo_total }},
+  "daily_labels":    {{ daily_labels | tojson }},
+  "daily_data":      {{ daily_data   | tojson }}
+}
+</script>
+
+<!-- PAGE -->
+<div class="page" id="mainPage">
+
+  <!-- DASHBOARD SECTION -->
+  <div class="page-section active" id="section-dashboard">
+
+    <div class="topbar fade-in">
+      <div>
+        <h1>Welcome Back, <span id="usernameSpan">{{ username if username else 'User' }}</span> 👋</h1>
+        <p>Here's your file encryption overview.</p>
+      </div>
+      <div class="live-time">
+        <span class="live-dot"></span>
+        <span id="liveClock">--:--:--</span>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats">
+      <div class="stat-card fade-in" onclick="showToast('24 files encrypted total')">
+        <div class="stat-top">
+          <span class="stat-label">Total Encrypted</span>
+          <div class="stat-icon" style="background:var(--green-light);color:var(--green);"><i class="fas fa-lock"></i></div>
+        </div>
+        <div class="stat-value" id="encCount">{{ total_enc }}</div>
+        <div class="stat-change up"><i class="fas fa-arrow-trend-up"></i> +12% Last Month</div>
+      </div>
+      <div class="stat-card fade-in" onclick="showToast('16 files decrypted total')">
+        <div class="stat-top">
+          <span class="stat-label">Total Decrypted</span>
+          <div class="stat-icon" style="background:var(--blue-light);color:var(--blue);"><i class="fas fa-unlock-alt"></i></div>
+        </div>
+        <div class="stat-value" id="decCount">0</div>
+        <div class="stat-change up"><i class="fas fa-arrow-trend-up"></i> +5% Last Month</div>
+      </div>
+      <div class="stat-card fade-in" onclick="showToast('8 files processed this week')">
+        <div class="stat-top">
+          <span class="stat-label">Files This Week</span>
+          <div class="stat-icon" style="background:var(--accent-light);color:var(--accent);"><i class="fas fa-file-shield"></i></div>
+        </div>
+        <div class="stat-value" id="weekCount">{{ week_total }}</div>
+        <div class="stat-change down"><i class="fas fa-arrow-trend-down"></i> -0.9% Last Week</div>
+      </div>
+      <div class="stat-card fade-in" onclick="showToast('Security level info')"
+           data-sec-color="{{ sec_color }}"
+           data-sec-bits="{{ sec_bits }}"
+           data-sec-algos="{{ sec_algos_str if sec_algos_str != 'None' else 'No files yet' }}"
+           id="secCard">
+        <div class="stat-top">
+          <span class="stat-label">Security Level</span>
+          <div class="stat-icon" style="background:rgba(255,171,64,0.12);" id="secIcon"><i class="fas fa-shield-halved"></i></div>
+        </div>
+        <div class="stat-value" id="secBits">—</div>
+        <div class="stat-change up"><i class="fas fa-circle-check"></i> <span id="secAlgos">—</span></div>
+      </div>
+    </div>
+
+    <!-- CHARTS ROW -->
+    <div class="charts-row">
+      <div class="card fade-in">
+        <div class="card-header">
+          <span class="card-title">Encryption Activity — Last 7 Days</span>
+          <span class="card-badge" id="chartBadge">This Week</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="lineChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card fade-in">
+        <div class="card-header">
+          <span class="card-title">Algorithm Usage</span>
+          <span class="card-badge">All Time</span>
+        </div>
+        <div class="donut-wrap">
+          <div class="donut-chart-wrap">
+            <canvas id="donutChart"></canvas>
+            <div class="donut-center">
+              <div class="donut-val">{{ algo_total }}</div>
+              <div class="donut-lbl">Total Files</div>
+            </div>
+          </div>
+          <div class="donut-legend">
+            <div class="legend-item">
+              <div class="legend-left"><span class="legend-dot" style="background:#00c853;"></span> AES-256</div>
+              <span class="legend-val">{{ algo_aes }}</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-left"><span class="legend-dot" style="background:#40c4ff;"></span> ChaCha20</div>
+              <span class="legend-val">{{ algo_chacha }}</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-left"><span class="legend-dot" style="background:#ffab40;"></span> RSA Hybrid</div>
+              <span class="legend-val">{{ algo_hybrid }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM ROW -->
+    <div class="bottom-row">
+      <div class="card fade-in">
+        <div class="card-header"><span class="card-title">File Status</span></div>
+        <div class="status-list">
+          <div class="status-item">
+            <div class="status-left">
+              <div class="status-circle s-green">18</div>
+              <div><div class="status-name">Encrypted</div><div class="status-sub">Successfully secured</div></div>
+            </div>
+            <div class="prog-bar"><div class="prog-fill" style="background:var(--green);width:0%" data-w="75%"></div></div>
+          </div>
+          <div class="status-item">
+            <div class="status-left">
+              <div class="status-circle s-blue">14</div>
+              <div><div class="status-name">Decrypted</div><div class="status-sub">Successfully accessed</div></div>
+            </div>
+            <div class="prog-bar"><div class="prog-fill" style="background:var(--blue);width:0%" data-w="58%"></div></div>
+          </div>
+          <div class="status-item">
+            <div class="status-left">
+              <div class="status-circle s-red">02</div>
+              <div><div class="status-name">Failed</div><div class="status-sub">Wrong password / key</div></div>
+            </div>
+            <div class="prog-bar"><div class="prog-fill" style="background:var(--red);width:0%" data-w="8%"></div></div>
+          </div>
+          <div class="status-item">
+            <div class="status-left">
+              <div class="status-circle s-purple">06</div>
+              <div><div class="status-name">Pending</div><div class="status-sub">In queue</div></div>
+            </div>
+            <div class="prog-bar"><div class="prog-fill" style="background:var(--accent);width:0%" data-w="25%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card fade-in">
+        <div class="card-header">
+          <span class="card-title">Recent Files</span>
+          <a href="/my-files" style="font-size:12px;color:var(--accent);text-decoration:none;font-weight:600;">View all ↗</a>
+        </div>
+        <table>
+          <thead>
+            <tr><th>File</th><th>Action</th><th>Algorithm</th><th>Status</th><th>Time</th></tr>
+          </thead>
+          <tbody id="fileTable">
+            {% if files %}
+              {% for f in files[:5] %}
+              <tr>
+                <td><i class="fas fa-file-shield" style="color:var(--accent);margin-right:7px;"></i>{{ f.original_name }}</td>
+                <td><span class="badge enc-b">Encrypt</span></td>
+                <td><span class="algo-tag">{{ f.algorithm }}</span></td>
+                <td><span class="badge ok-b">✓ Done</span></td>
+                <td style="color:var(--muted);font-size:12px;">{{ f.created_at.strftime('%d %b') if f.created_at is not string else f.created_at[:6] }}</td>
+              </tr>
+              {% endfor %}
+            {% else %}
+            <tr>
+              <td><i class="fas fa-file-pdf" style="color:#ff5252;margin-right:7px;"></i>report.pdf</td>
+              <td><span class="badge enc-b">Encrypt</span></td>
+              <td><span class="algo-tag">AES-256</span></td>
+              <td><span class="badge ok-b">✓ Done</span></td>
+              <td style="color:var(--muted);font-size:12px;">2m ago</td>
+            </tr>
+            <tr>
+              <td><i class="fas fa-file-zipper" style="color:#ffab40;margin-right:7px;"></i>archive.zip</td>
+              <td><span class="badge dec-b">Decrypt</span></td>
+              <td><span class="algo-tag">ChaCha20</span></td>
+              <td><span class="badge ok-b">✓ Done</span></td>
+              <td style="color:var(--muted);font-size:12px;">10m ago</td>
+            </tr>
+            <tr>
+              <td><i class="fas fa-file-word" style="color:#40c4ff;margin-right:7px;"></i>notes.docx</td>
+              <td><span class="badge enc-b">Encrypt</span></td>
+              <td><span class="algo-tag">RSA Hybrid</span></td>
+              <td><span class="badge ok-b">✓ Done</span></td>
+              <td style="color:var(--muted);font-size:12px;">1h ago</td>
+            </tr>
+            <tr>
+              <td><i class="fas fa-file-image" style="color:#ce93d8;margin-right:7px;"></i>photo.png</td>
+              <td><span class="badge dec-b">Decrypt</span></td>
+              <td><span class="algo-tag">AES-256</span></td>
+              <td><span class="badge ok-b">✓ Done</span></td>
+              <td style="color:var(--muted);font-size:12px;">3h ago</td>
+            </tr>
+            <tr>
+              <td><i class="fas fa-file-csv" style="color:#00e676;margin-right:7px;"></i>data.csv</td>
+              <td><span class="badge enc-b">Encrypt</span></td>
+              <td><span class="algo-tag">ChaCha20</span></td>
+              <td><span class="badge ok-b">✓ Done</span></td>
+              <td style="color:var(--muted);font-size:12px;">1d ago</td>
+            </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- end section-dashboard -->
+
+  <!-- DECRYPT SECTION -->
+  <div class="page-section" id="section-decrypt">
+    <div class="dec-navbar" style="background:var(--blue);color:#000;padding:10px 20px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:10px;border-radius:10px 10px 0 0;">
+      <i class="fas fa-unlock-alt"></i>
+      <span>Dashboard &nbsp;›&nbsp; File Decryption</span>
+    </div>
+    <div class="dec-card" style="background:var(--white);border:1px solid var(--border);border-radius:0 0 14px 14px;padding:32px;max-width:620px;box-shadow:0 4px 20px rgba(0,0,0,0.12);">
+      <h1 style="text-align:center;color:var(--blue);font-size:22px;font-weight:800;margin-bottom:26px;font-family:'Orbitron',sans-serif;letter-spacing:1px;">Decrypt Your File</h1>
+      <form id="decryptForm" onsubmit="uploadDecryptFile(event)" enctype="multipart/form-data">
+        <div style="margin-bottom:20px;">
+          <label style="display:block;font-weight:700;color:var(--accent);margin-bottom:8px;font-size:13px;">Select Encrypted File:</label>
+          <div onclick="document.getElementById('decFileInput2').click()" style="border:2px dashed var(--border);border-radius:10px;padding:28px;text-align:center;cursor:pointer;background:var(--bg);transition:0.25s;">
+            <input type="file" id="decFileInput2" name="file" required onchange="decFileChanged(this)" style="display:none;">
+            <i class="fas fa-file-lock" style="font-size:30px;color:var(--muted);display:block;margin-bottom:10px;"></i>
+            <span id="decFileText"><b>Choose encrypted file...</b> <small style="color:var(--muted);">(.enc, .aes, .sec)</small></span>
+          </div>
+        </div>
+        <hr style="border:0;border-top:1px solid var(--border);margin:18px 0;">
+        <div style="margin-bottom:20px;">
+          <label style="display:block;font-weight:700;color:var(--accent);margin-bottom:8px;font-size:13px;">Enter Decryption Password:</label>
+          <div style="position:relative;">
+            <input type="password" id="decPassword2" name="password" required placeholder="Enter Decryption Password" style="width:100%;padding:11px 40px 11px 13px;border:1px solid var(--border);border-radius:7px;outline:none;font-size:13px;color:var(--text);background:var(--bg);font-family:'Plus Jakarta Sans',sans-serif;">
+            <i class="fa fa-eye" onclick="decTogglePassword()" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--muted);font-size:14px;"></i>
+          </div>
+        </div>
+        <button type="submit" style="background:var(--blue);color:#000;border:none;width:100%;max-width:280px;padding:13px;border-radius:8px;font-size:15px;font-weight:800;display:block;margin:22px auto 0;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;">
+          <i class="fas fa-unlock-alt"></i> Decrypt File
+        </button>
+        <div id="decMessage" style="margin-top:14px;text-align:center;font-weight:700;font-size:14px;"></div>
+      </form>
+    </div>
+  </div>
+
+</div><!-- end .page -->
+
+<script>
+// NAVBAR SCROLL
+(function(){
+  const nav = document.getElementById('mainNav');
+  let lastY = 0;
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    nav.classList.toggle('scrolled', y > 10);
+    nav.classList.toggle('hide', y > lastY && y > 80);
+    lastY = y;
+  });
+})();
+
+// LIVE CLOCK
+function updateClock() {
+  document.getElementById('liveClock').textContent =
+    new Date().toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// COUNTER ANIMATION
+function animateCount(el, target, duration = 1200) {
+  let start = 0;
+  const step = target / (duration / 16);
+  const timer = setInterval(() => {
+    start += step;
+    if (start >= target) { el.textContent = target; clearInterval(timer); }
+    else { el.textContent = Math.floor(start); }
+  }, 16);
+}
+
+// FADE IN
+function checkFadeIn() {
+  document.querySelectorAll('.fade-in').forEach(el => {
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight - 40) el.classList.add('visible');
+  });
+}
+window.addEventListener('scroll', checkFadeIn);
+window.addEventListener('load', checkFadeIn);
+setTimeout(checkFadeIn, 100);
+
+// PROGRESS BARS
+setTimeout(() => {
+  document.querySelectorAll('.prog-fill').forEach(el => {
+    el.style.width = el.dataset.w;
+  });
+}, 600);
+
+// DATA
+const _realStats = JSON.parse(document.getElementById('dashboardData').textContent);
+
+// TOAST
+let sysToastTimer;
+function showToast(msg) {
+  const sysToast = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  sysToast.classList.add('show');
+  clearTimeout(sysToastTimer);
+  sysToastTimer = setTimeout(() => sysToast.classList.remove('show'), 3000);
+}
+
+// THEME
+let isLight = localStorage.getItem('sf_theme') === 'light';
+let lineChart, donutChart;
+
+(function() {
+  if (isLight) {
+    document.getElementById('themeIcon').className = 'fas fa-moon';
+    document.getElementById('themeLabel').textContent = 'Switch to Dark';
+  }
+})();
+
+function buildCharts(statsData) {
+  const tick = isLight ? '#4a7a60' : '#5a7a5a';
+  const grid = isLight ? '#d8edd0' : '#1e2e1e';
+
+  const encData   = statsData ? statsData.daily_data   : [3,5,2,6,4,7,5];
+  const dayLabels = statsData ? statsData.daily_labels : ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const aes    = statsData ? statsData.algo_aes    : 18;
+  const chacha = statsData ? statsData.algo_chacha : 14;
+  const hybrid = statsData ? statsData.algo_hybrid : 8;
+
+  if (lineChart) lineChart.destroy();
+  if (donutChart) donutChart.destroy();
+
+  lineChart = new Chart(document.getElementById('lineChart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: dayLabels,
+      datasets: [
+        { label:'Encrypted', data: encData, borderColor:'#00c853', backgroundColor:'rgba(0,200,83,0.08)', borderWidth:2.5, pointBackgroundColor:'#00c853', pointRadius:4, pointHoverRadius:6, tension:0.4, fill:true },
+        { label:'Decrypted', data:[0,0,0,0,0,0,0], borderColor:'#40c4ff', backgroundColor:'rgba(64,196,255,0.06)', borderWidth:2.5, pointBackgroundColor:'#40c4ff', pointRadius:4, pointHoverRadius:6, tension:0.4, fill:true }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{ color:tick, font:{size:12,family:'Plus Jakarta Sans'}, boxWidth:10, boxHeight:10, usePointStyle:true } } },
+      scales:{
+        x:{ ticks:{color:tick,font:{size:11}}, grid:{color:grid} },
+        y:{ ticks:{color:tick,font:{size:11},stepSize:1}, grid:{color:grid}, beginAtZero:true }
+      }
+    }
+  });
+
+  const hasData = aes + chacha + hybrid > 0;
+  donutChart = new Chart(document.getElementById('donutChart').getContext('2d'), {
+    type:'doughnut',
+    data:{ labels:['AES-256-GCM','ChaCha20-Poly1305','RSA+AES Hybrid'], datasets:[{
+      data: hasData ? [aes, chacha, hybrid] : [1, 1, 1],
+      backgroundColor: hasData ? ['#00c853','#40c4ff','#ffab40'] : ['#1e2e1e','#1e2e1e','#1e2e1e'],
+      borderWidth:0, hoverOffset: hasData ? 6 : 0
+    }] },
+    options:{ responsive:true, maintainAspectRatio:false, cutout:'72%', plugins:{ legend:{ display:false }, tooltip:{ enabled: hasData } } }
+  });
+}
+
+function toggleTheme() {
+  isLight = !isLight;
+  document.body.classList.toggle('light', isLight);
+  document.getElementById('themeIcon').className = isLight ? 'fas fa-moon' : 'fas fa-sun';
+  document.getElementById('themeLabel').textContent = isLight ? 'Switch to Dark' : 'Switch to Light';
+  localStorage.setItem('sf_theme', isLight ? 'light' : 'dark');
+  showToast(isLight ? '☀️ Light mode on' : '🌙 Dark mode on');
+  setTimeout(() => buildCharts(_realStats), 60);
+}
+
+function toggleDropdown() {
+  document.getElementById('profileDropdown').classList.toggle('open');
+}
+document.addEventListener('click', function(e) {
+  const wrap = document.getElementById('profileWrap');
+  if (!wrap.contains(e.target)) document.getElementById('profileDropdown').classList.remove('open');
+});
+
+// SIDEBAR SECTION SWITCH
+function setSection(e, page) {
+  e.preventDefault();
+  const clicked = e.currentTarget;
+  document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+  clicked.classList.add('active');
+  if (page) {
+    document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+    const sec = document.getElementById('section-' + page);
+    if (sec) { sec.classList.add('active'); setTimeout(checkFadeIn, 50); }
+  }
+}
+
+// DECRYPT HELPERS
+function decFileChanged(inp) {
+  if (inp.files.length > 0) {
+    document.getElementById('decFileText').innerHTML = '<b>' + inp.files[0].name + '</b>';
+  }
+}
+function decTogglePassword() {
+  const inp = document.getElementById('decPassword2');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+function uploadDecryptFile(event) {
+  event.preventDefault();
+  const form = document.getElementById('decryptForm');
+  const formData = new FormData(form);
+  const msg = document.getElementById('decMessage');
+  msg.textContent = '⏳ Decrypting...';
+  msg.style.color = 'var(--muted)';
+  fetch('/decrypt', { method: 'POST', body: formData })
+    .then(res => res.blob())
+    .then(blob => {
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const name = formData.get('file').name.replace(/\.enc$/i, '');
+      a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      msg.textContent = '✅ File Decrypted Successfully & Downloaded!';
+      msg.style.color = 'var(--green)';
+    })
+    .catch(() => {
+      msg.textContent = '❌ Decryption Failed!';
+      msg.style.color = 'var(--red)';
+    });
+}
+
+// INIT
+buildCharts(_realStats);
+
+(function() {
+  const s = _realStats;
+  const encEl  = document.getElementById('encCount');
+  const weekEl = document.getElementById('weekCount');
+  if (encEl  && s.total_encrypted > 0) animateCount(encEl,  s.total_encrypted);
+  if (weekEl && s.week_total      > 0) animateCount(weekEl, s.week_total);
+})();
+
+(function() {
+  const card = document.getElementById('secCard');
+  if (!card) return;
+  const color = card.dataset.secColor || 'var(--green)';
+  const bits  = card.dataset.secBits  || '—';
+  const algos = card.dataset.secAlgos || 'No files yet';
+  document.getElementById('secBits').style.color  = color;
+  document.getElementById('secBits').textContent  = bits;
+  document.getElementById('secIcon').style.color  = color;
+  document.getElementById('secAlgos').textContent = algos;
+})();
+
+// AUTO-LOGOUT — 30s inactivity
+const AL_TIMEOUT_MS = 30000;
+const AL_WARNING_MS = 20000;
+let al_logoutTimer, al_warningTimer, al_countdownInterval;
+
+const al_toastEl = document.createElement("div");
+al_toastEl.id = "al-inactivity-toast";
+al_toastEl.innerHTML = `
+  ⚠️ Inactivity detected! Logging out in
+  <strong><span id="al-countdown">10</span>s</strong>.
+  <button onclick="al_resetTimers()" style="
+    margin-left:12px; padding:4px 14px;
+    background:#fff; color:#c0392b;
+    border:none; border-radius:5px;
+    font-weight:bold; cursor:pointer;
+  ">Stay Logged In</button>
+`;
+Object.assign(al_toastEl.style, {
+  display:"none", position:"fixed", bottom:"90px", right:"30px",
+  background:"#c0392b", color:"#fff", padding:"16px 22px",
+  borderRadius:"10px", zIndex:"999999", fontSize:"15px",
+  boxShadow:"0 6px 20px rgba(0,0,0,0.35)", maxWidth:"360px", lineHeight:"1.5"
+});
+document.body.appendChild(al_toastEl);
+
+function al_showWarning() {
+  let secsLeft = 10;
+  al_toastEl.style.display = "block";
+  document.getElementById("al-countdown").textContent = secsLeft;
+  al_countdownInterval = setInterval(() => {
+    secsLeft--;
+    const el = document.getElementById("al-countdown");
+    if (el) el.textContent = secsLeft;
+    if (secsLeft <= 0) clearInterval(al_countdownInterval);
+  }, 1000);
+}
+function al_hideWarning() {
+  al_toastEl.style.display = "none";
+  clearInterval(al_countdownInterval);
+}
+function al_doLogout() {
+  al_hideWarning();
+  window.location.href = "/logout";
+}
+function al_resetTimers() {
+  clearTimeout(al_logoutTimer);
+  clearTimeout(al_warningTimer);
+  al_hideWarning();
+  fetch("/ping", { method: "POST" })
+    .then(res => { if (res.status === 401) al_doLogout(); })
+    .catch(() => {});
+  al_warningTimer = setTimeout(al_showWarning, AL_WARNING_MS);
+  al_logoutTimer  = setTimeout(al_doLogout,    AL_TIMEOUT_MS);
+}
+["mousemove","keydown","mousedown","touchstart","scroll","click"]
+  .forEach(evt => document.addEventListener(evt, al_resetTimers, { passive: true }));
+al_resetTimers();
+</script>
+
+</body>
+</html>
